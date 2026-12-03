@@ -17,6 +17,7 @@
   // 개발 도구의 고유 이름·식별자 중 사전에 없는 단어만 허용합니다.
   "words": [
     "collab",
+    "evals",
     "frontmatter",
     "glab",
     "imhonglu",

@@ -88,6 +88,8 @@ it.concurrent.for([
 
 자원을 한 번 쓰면 본문에서 정리하고, 여러 사례에서 같은 준비를 반복하면 사례별 픽스처로 분리합니다. 입력과 단언은 각 테스트에 남깁니다.
 
+`fixtures/` 하위의 정적 입력과 보조 파일은 테스트·평가 스위트 자동 탐색에서 제외하고, 재귀 탐색으로 찾은 스위트는 탐색 루트 기준 상대 경로로 정렬해 실행 순서를 일정하게 유지합니다.
+
 | 사용 조건                                                         | 기본 선택                                                                          |
 | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
 | 본문에서 사용을 마치는 자원                                       | `Disposable`은 `using`, `AsyncDisposable`은 `await using`                          |
@@ -147,6 +149,8 @@ noteTest.concurrent("앞뒤 공백을 제거해 저장한다", async ({ noteDir,
 [Vitest Test Context와 `test.extend`](https://vitest.dev/guide/test-context#extend-test-context)
 
 ### 파일·워커 스코프 픽스처와 템플릿 복사
+
+사례 스코프에서는 컨텍스트의 `onTestFinished`나 픽스처 콜백의 두 번째 인자 `{ onCleanup }`으로 정리를 등록할 수 있습니다. `scope: "file"`이나 `scope: "worker"`에서는 해당 파일이나 워커의 수명이 끝날 때 정리하도록 `{ onCleanup }`을 사용합니다.
 
 Git 저장소 초기화나 DB 시드처럼 준비 비용이 큰 불변 자원은 `scope: "file"`로 파일당 한 번만 만들고, 각 사례는 `fs.cp` 등으로 독립 사본을 받아 `describe.concurrent`와 로컬 `{ expect }`로 병렬 실행합니다.
 

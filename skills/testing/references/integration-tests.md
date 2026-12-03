@@ -1,6 +1,18 @@
 # 통합 테스트
 
-파일·DB·HTTP의 저장·조회 계약은 실제 경계로 검증합니다. 그 밖의 원격 의존성만 실패 재현·격리에 필요한 만큼 대체합니다.
+## 목차
+
+- [실제 파일에 저장한 메모 다시 읽기](#실제-파일에-저장한-메모-다시-읽기)
+- [수명과 훅 선택](#수명과-훅-선택)
+  - [Vitest fixture와 AsyncDisposable 조합](#vitest-testextend-fixture와-asyncdisposable-조합)
+  - [기존 스위트의 준비 훅](#기존-스위트의-준비-훅)
+  - [정리 순서와 완료](#정리-순서와-완료)
+- [다른 자원에 적용](#다른-자원에-적용)
+  - [DB](#db)
+  - [HTTP 서버](#http-서버)
+- [실제 환경과 배포물](#실제-환경과-배포물)
+
+파일이나 DB에 저장한 값은 실제로 다시 읽고, HTTP 계약은 서버에 요청해 확인합니다. 검증 범위 밖의 원격 의존성만 실패 재현이나 상태 격리에 필요한 만큼 대체합니다.
 
 ## 실제 파일에 저장한 메모 다시 읽기
 
@@ -61,7 +73,7 @@ it.concurrent.for([
 });
 ```
 
-`await using`은 정상 완료·예외 발생 시 모두 임시 디렉터리와 그 내용의 삭제를 기다립니다. 임시 Git 저장소처럼 여러 준비 단계가 필요한 픽스처도 내부에서 `mkdtempDisposable`을 감싼 `AsyncDisposable` 객체로 반환하면 준비 도중 실패해도 자원이 누수되지 않습니다.
+`await using`은 정상 완료·예외 발생 시 모두 임시 디렉터리와 그 내용의 삭제를 기다립니다. 임시 Git 저장소처럼 준비 단계가 여러 개라면 도우미가 준비 도중 실패할 때도 이미 얻은 자원을 정리해야 합니다. 준비가 끝나면 호출자가 정리할 수 있도록 `AsyncDisposable`을 반환합니다.
 
 ### 참고
 
@@ -70,57 +82,21 @@ it.concurrent.for([
 
 ## 수명과 훅 선택
 
-자원을 쓰는 테스트 본문이 수명을 소유합니다. 공통 준비는 아래 수명에 맞는 훅을 쓰고, 사례별 데이터·단언은 테스트에 남깁니다.
+자원을 한 번 쓰면 본문에서 정리하고, 여러 사례에서 같은 준비를 반복하면 사례별 fixture로 분리합니다. 입력과 단언은 각 테스트에 남깁니다.
 
-| 사용 조건                                                            | 기본 선택                                                                           |
-| -------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| 테스트 본문에서 사용을 마치는 `Disposable`·`AsyncDisposable`         | `using`·`await using` 그대로 사용                                                   |
-| 준비 훅에서 만든 자원을 테스트까지 유지하거나 `afterEach`에서도 사용 | 획득 직후 현재 컨텍스트의 `onTestFinished`에 정리 등록                              |
-| DOM 제거·보류 Promise 해제처럼 별도의 정리 함수가 필요               | `onTestFinished`에 정리 함수 등록                                                   |
-| 모든 사례에 공통으로 필요한 상태 복구                                | `afterEach`                                                                         |
-| 모든 사례가 같은 인스턴스를 써야 하고 사례별 상태를 분리할 수 있음   | `beforeAll` + 반환 정리 함수 또는 `afterAll`; 각 사례가 변경할 데이터는 별도로 생성 |
-
-`beforeEach` 안의 `await using`은 준비 훅이 끝날 때 정리되므로 테스트 본문까지 자원을 유지하지 못합니다.
-
-### 준비 훅에서 만든 자원 유지
-
-위 `save-note.ts`의 공통 준비 예제입니다.
-테스트 묶음에서 경로 변수를 공유하므로 `concurrent`로 실행하지 않습니다.
-
-```ts
-// note-files.integration.test.ts
-import { mkdtempDisposable, readFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-
-import { beforeEach, expect, it } from "vitest";
-
-import { saveNote } from "./save-note.ts";
-
-let directoryPath: string;
-
-beforeEach(async ({ onTestFinished }) => {
-  const directory = await mkdtempDisposable(join(tmpdir(), "note-files-"));
-
-  // 이후 준비가 실패해도 정리되도록 자원을 얻은 직후 등록합니다.
-  onTestFinished(() => directory[Symbol.asyncDispose]());
-
-  directoryPath = directory.path;
-});
-
-it.each(["첫 메모", "다음 메모"])("파일에 저장한 %s를 다시 읽습니다", async (content) => {
-  const filePath = join(directoryPath, "note.txt");
-
-  await saveNote(filePath, content);
-  const savedContent = await readFile(filePath, "utf8");
-
-  expect(savedContent).toBe(content);
-});
-```
+| 사용 조건                                                         | 기본 선택                                                                          |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| 본문에서 사용을 마치는 자원                                       | `Disposable`은 `using`, `AsyncDisposable`은 `await using`                          |
+| 여러 사례에서 반복하는 자원 준비                                  | Vitest 5 Builder `test.extend`와 `AsyncDisposable`을 조합해 사례마다 생성하고 정리 |
+| 기존 준비 훅에서 얻은 자원을 테스트나 `afterEach`에서 사용        | 획득 직후 현재 컨텍스트의 `onTestFinished`에 정리 등록                             |
+| DOM 제거 또는 보류 Promise 해제                                   | 해당 사례의 `onTestFinished`에 정리 함수 등록                                      |
+| 모든 사례에 필요한 상태 복구                                      | `afterEach`                                                                        |
+| 모든 사례가 같은 인스턴스를 써야 하고 데이터는 사례별로 격리 가능 | `beforeAll`에서 인스턴스를 만들고 반환한 정리 함수나 `afterAll`에서 해제           |
 
 ### Vitest `test.extend` Fixture와 `AsyncDisposable` 조합
 
-도메인 테스트 도우미(`<domain>/testing/<helper>.ts`)를 표준 `AsyncDisposable`로 작성하면, 단일 테스트에서는 `await using`으로 바로 쓰고, 여러 테스트가 같은 격리 자원을 반복 사용할 때는 Vitest `test.extend(...)`에 꽂아 전역 가변 변수(`let` + `beforeEach`) 없이 자동 setup/teardown과 병렬 실행(`concurrent`)을 모두 얻을 수 있습니다.
+첫 층은 임시 디렉터리를 만들고 정리하는 도메인 도우미입니다. `<domain>/testing/<helper>.ts`에 두면 단일 테스트에서도 `await using`으로 쓸 수 있습니다.
+두 번째 층은 도우미를 감싼 Vitest 5 Builder fixture입니다. 테스트마다 새 디렉터리를 만들고 획득 직후 정리를 등록하므로, 병렬로 실행해도 서로의 파일에 접근하지 않습니다.
 
 ```ts
 // notes/testing/create-note-dir.ts — 도구 비종속 표준 AsyncDisposable 도우미
@@ -164,7 +140,43 @@ noteTest.concurrent("앞뒤 공백을 제거해 저장한다", async ({ noteDir,
 });
 ```
 
-참고: [Vitest Test Context와 `test.extend`](https://vitest.dev/guide/test-context#extend-test-context)
+[Vitest Test Context와 `test.extend`](https://vitest.dev/guide/test-context#extend-test-context)
+
+### 기존 스위트의 준비 훅
+
+기존 스위트의 `beforeEach`를 유지해야 하거나 Builder를 쓸 수 없는 레거시 환경에서 선택하는 대안입니다.
+아래 예제는 `let directoryPath`를 공유하므로 순차 실행합니다. 훅 안에서 `await using`을 쓰면 본문 실행 전에 자원이 정리됩니다. 본문까지 유지하려면 획득 직후 `onTestFinished`에 정리를 등록합니다.
+
+```ts
+// note-files.integration.test.ts
+import { mkdtempDisposable, readFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+import { beforeEach, expect, it } from "vitest";
+
+import { saveNote } from "./save-note.ts";
+
+let directoryPath: string;
+
+beforeEach(async ({ onTestFinished }) => {
+  const directory = await mkdtempDisposable(join(tmpdir(), "note-files-"));
+
+  // 이후 준비가 실패해도 정리되도록 자원을 얻은 직후 등록합니다.
+  onTestFinished(() => directory[Symbol.asyncDispose]());
+
+  directoryPath = directory.path;
+});
+
+it.each(["첫 메모", "다음 메모"])("파일에 저장한 %s를 다시 읽습니다", async (content) => {
+  const filePath = join(directoryPath, "note.txt");
+
+  await saveNote(filePath, content);
+  const savedContent = await readFile(filePath, "utf8");
+
+  expect(savedContent).toBe(content);
+});
+```
 
 ### 정리 순서와 완료
 
@@ -183,7 +195,7 @@ noteTest.concurrent("앞뒤 공백을 제거해 저장한다", async ({ noteDir,
 2. 시작한 모든 작업을 `Promise.allSettled`로 기다린 뒤 자원을 정리합니다. `Promise.all`의 첫 거부만 기다리면 다른 작업이 남을 수 있습니다.
 3. 각 거부를 확인하고 예상하지 않은 오류는 정리 후 전파합니다.
 
-예상 거부는 본문에서 계약대로 단언한 오류 또는 테스트가 요청한 취소 사유·취소 계약과 일치하는 종료입니다. `AbortError`라는 이름만으로 무시하지 않습니다. 정리 예제도 완료 대기·자원 회수·거부 보고를 포함합니다.
+본문에서 단언한 오류나 테스트가 요청한 취소 계약에 해당하는 거부만 예상된 결과로 처리합니다. `AbortError`라는 이름만으로는 취소 사유를 확인할 수 없습니다.
 
 ### 참고
 
@@ -192,15 +204,15 @@ noteTest.concurrent("앞뒤 공백을 제거해 저장한다", async ({ noteDir,
 
 ## 다른 자원에 적용
 
-시작 비용이 큰 서버·DB 프로세스는 검증 경계·상태 소유자·수명이 같고 사례별 컨텍스트·데이터를 분리할 수 있을 때만 공유합니다. 서로의 변경을 읽거나 지울 수 있으면 인스턴스를 분리하거나 순차 실행합니다.
+시작 비용이 큰 서버나 DB는 검증 범위와 상태 소유자, 자원 수명이 같을 때만 공유를 고려합니다. 사례마다 컨텍스트와 데이터를 분리하고, 서로의 변경을 읽거나 지울 수 있으면 인스턴스를 분리하거나 순차 실행합니다.
 
 ### DB
 
-- 실제 엔진의 전용 DB·스키마·트랜잭션에서 검증할 마이그레이션·쿼리를 실행합니다. 쿼리 호출 여부 대신 조회 결과·제약 위반·저장 상태를 계약과 대조합니다.
+- 실제 엔진에 테스트 전용 DB나 스키마를 마련하거나 트랜잭션으로 사례를 격리합니다. 마이그레이션이나 쿼리를 실행한 뒤 조회한 값, 제약 위반 오류, 저장된 상태를 계약과 대조합니다.
 - 공유 테이블에서는 해당 사례의 데이터만 정리합니다. 다른 사례가 사용할 데이터를 전체 삭제하는 공통 정리는 만들지 않습니다.
 - 롤백은 같은 트랜잭션의 롤백 가능한 변경에만 적용됩니다. 파일·외부 요청은 별도로 정리합니다.
 
-참고: [LobeHub DB 테스트 예제](https://github.com/lobehub/lobehub/blob/canary/.agents/skills/testing/references/db-model-test.md)
+[LobeHub DB 테스트 예제](https://github.com/lobehub/lobehub/blob/canary/.agents/skills/testing/references/db-model-test.md)
 
 ### HTTP 서버
 
@@ -209,13 +221,13 @@ noteTest.concurrent("앞뒤 공백을 제거해 저장한다", async ({ noteDir,
 
 ## 실제 환경과 배포물
 
-로컬 대체로 검증할 수 없는 계약에만 실제 환경을 씁니다. 원격 호출은 허용된 격리 환경·호출 및 비용 한도·정리 조건을 갖춘 경우에만 실행합니다. 조건이 없으면 미검증으로 보고하며 빈 테스트나 무조건 `skip`으로 성공 처리하지 않습니다.
+로컬 대체로 검증할 수 없는 계약에만 실제 환경을 씁니다. 원격 호출은 허용된 격리 환경에서 한도와 정리 조건을 확인한 뒤 실행합니다. 조건을 충족할 수 없으면 해당 계약의 검증을 멈추고 미검증으로 보고합니다.
 
-| 대상                    | 확인할 조건                                                                           |
-| ----------------------- | ------------------------------------------------------------------------------------- |
-| 배포물                  | 저장소·개발 실행 환경이 없는 컴퓨터·컨테이너에서 배포 파일과 선언한 의존성만으로 실행 |
-| 네이티브 코드·정적 자산 | 도움말 실행에 그치지 않고 해당 연산·요청 수행                                         |
-| 상태·세션이 있는 앱     | 재시작 시 보존·폐기 계약과 종료 뒤 자원 회수                                          |
-| 원격 서비스             | 인증·호환성 등 로컬에서 검증할 수 없는 계약, 호출·시간·비용 한도와 정리 조건          |
+| 대상                    | 확인할 조건                                                                                            |
+| ----------------------- | ------------------------------------------------------------------------------------------------------ |
+| 배포물                  | 저장소·개발 실행 환경이 없는 컴퓨터·컨테이너에서 배포 파일과 선언한 의존성만으로 실행                  |
+| 네이티브 코드·정적 자산 | 도움말 실행에 그치지 않고 해당 연산·요청 수행                                                          |
+| 상태·세션이 있는 앱     | 재시작 시 보존·폐기 계약과 종료 뒤 자원 회수                                                           |
+| 원격 서비스             | 인증이나 호환성 등 로컬에서 확인할 수 없는 계약. 실행 전 호출 횟수와 시간, 비용 한도 및 정리 조건 확인 |
 
-검증한 리비전·운영체제·아키텍처·외부 조건과 미확인 범위를 보고합니다.
+실행한 환경은 리비전, 운영체제, 아키텍처로 식별합니다. 원격 서비스의 접근 조건과 그 제약으로 확인하지 못한 계약도 적습니다.

@@ -1,18 +1,18 @@
 # TSDoc 문법
 
-요약만 있으면 한 줄로 쓰고, 상세 설명·블록 태그·예제가 있으면 여러 줄로 나눕니다.
+요약만 있으면 한 줄로 씁니다. 상세 설명이나 블록 태그, 예제가 필요하면 여러 줄로 나눕니다.
 
-| 위치                                                                                                  | 담을 정보                                 | 예제                                                                |
-| ----------------------------------------------------------------------------------------------------- | ----------------------------------------- | ------------------------------------------------------------------- |
-| 요약·[`@remarks`](https://tsdoc.org/pages/tags/remarks/)                                              | 목적, 상세 동작·부수 효과                 | [입력 검증](type-patterns.md#외부-입력)                             |
-| 옵션 속성·[`@defaultValue`](https://tsdoc.org/pages/tags/defaultvalue/)                               | 허용 범위·생략 의미·기본값                | [옵션 속성](#옵션과-호출-예제)                                      |
-| `@typeParam`·[`@param`](https://tsdoc.org/pages/tags/param/)                                          | 타입 관계·입력 제약; 함수 인자의 기본값   | [재시도 입력](implementation-design.md#호출부에서-구분해야-할-의미) |
-| [`@returns`](https://tsdoc.org/pages/tags/returns/)·[`@throws`](https://tsdoc.org/pages/tags/throws/) | 반환값·실패 값·완료 시점 / 예외·거부 조건 | [비동기 예제](async-patterns.md)                                    |
-| [`@example`](https://tsdoc.org/pages/tags/example/)                                                   | 준비·호출·결과                            | [호출 예제](#옵션과-호출-예제)                                      |
-| [`{@link}`](https://tsdoc.org/pages/tags/link/)·[`@see`](https://tsdoc.org/pages/tags/see/)           | 관련 선언·외부 자료                       | 옵션·결과 타입, 공식 API 문서                                       |
+| 위치                                                                                                   | 담을 정보                                                  | 예제                                                                |
+| ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------- | ------------------------------------------------------------------- |
+| 요약과 [`@remarks`](https://tsdoc.org/pages/tags/remarks/)                                             | 목적, 상세 동작과 부수 효과                                | [입력 검증](type-patterns.md#외부-입력)                             |
+| 옵션 속성과 [`@defaultValue`](https://tsdoc.org/pages/tags/defaultvalue/)                              | 허용 범위, 생략의 의미와 기본값                            | [옵션 속성](#옵션과-호출-예제)                                      |
+| `@typeParam`, [`@param`](https://tsdoc.org/pages/tags/param/)                                          | 타입 간 관계, 함수 인자의 제약과 기본값                    | [재시도 입력](implementation-design.md#호출부에서-구분해야-할-의미) |
+| [`@returns`](https://tsdoc.org/pages/tags/returns/), [`@throws`](https://tsdoc.org/pages/tags/throws/) | 반환값(실패 값 포함)과 완료 시점, 예외나 Promise 거부 조건 | [비동기 예제](async-patterns.md)                                    |
+| [`@example`](https://tsdoc.org/pages/tags/example/)                                                    | 준비 단계, 호출 방법과 기대 결과                           | [호출 예제](#옵션과-호출-예제)                                      |
+| [`{@link}`](https://tsdoc.org/pages/tags/link/), [`@see`](https://tsdoc.org/pages/tags/see/)           | 관련 선언과 외부 자료                                      | 옵션과 결과의 타입, 공식 API 문서                                   |
 
-표 순서대로 계약 설명에 필요한 그룹만 사용합니다. 타입·이름만 되풀이하는 `@param`·`@returns`는 생략합니다. 그룹 사이와 각 `@example` 앞에는 빈 주석 줄을 둡니다. 블록 태그는 새 줄에서 시작합니다.
-클래스의 전체 사용 흐름은 [클래스 주석](implementation-design.md#인스턴스가-상태를-소유하는-예제)에, 개별 계약은 생성자·메서드에 둡니다.
+표 순서대로 계약 설명에 필요한 그룹만 사용합니다. `@param`이나 `@returns`가 선언의 타입이나 이름만 되풀이하면 생략합니다. 블록 태그는 새 줄에서 시작하고 그룹 사이와 각 `@example` 앞에는 빈 주석 줄을 둡니다.
+클래스의 전체 사용 흐름은 [클래스 주석](implementation-design.md#인스턴스가-상태를-소유하는-예제)에 적습니다. 생성자와 메서드에는 각각의 호출 계약을 적습니다.
 
 `@deprecated`에는 대체 API·이전 방법을, 코드 옆 `//`에는 구현 선택의 이유를 적습니다.
 

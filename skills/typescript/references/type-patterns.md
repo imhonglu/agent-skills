@@ -1,8 +1,17 @@
 # 타입 예제
 
+## 목차
+
+- [외부 입력](#외부-입력)
+- [상태별 데이터](#상태별-데이터)
+- [읽기 전용 입력](#읽기-전용-입력)
+- [선택 속성](#선택-속성)
+- [고정 값](#고정-값)
+
 ## 외부 입력
 
-외부 입력은 `unknown`으로 받고, 속성의 존재·타입·값 제약을 검사한 뒤 공개 타입을 반환합니다. 기존 스키마 검증기가 같은 제약·정규화·추가 필드 처리 계약을 제공하면 재사용합니다.
+외부 입력은 `unknown`으로 받습니다. 필요한 속성이 있는지 확인한 뒤 타입과 값의 제약을 검사하고 공개 타입을 반환합니다.
+기존 스키마 검증기를 쓸 때는 같은 값을 허용하는지, 정규화 방식과 추가 필드 처리 방식도 일치하는지 확인합니다. 세 조건이 맞으면 검증기를 재사용합니다.
 
 ```ts
 // users/types/user.ts
@@ -62,10 +71,10 @@ export function parseUser(value: unknown): User {
 }
 ````
 
-| 입력 경계                        | 처리                                                             |
-| -------------------------------- | ---------------------------------------------------------------- |
-| `JSON.parse()`·`response.json()` | 반환값을 `unknown`에 받은 뒤 사용 전에 검증                      |
-| `as User`·`!`·`any`              | 컴파일러가 다루는 타입만 바꾸므로 런타임 검증 대신 사용하지 않음 |
+| 입력 경계                         | 처리                                                             |
+| --------------------------------- | ---------------------------------------------------------------- |
+| `JSON.parse()`, `response.json()` | 반환값을 `unknown`으로 받아 사용 전에 검증                       |
+| `as User`, `!`, `any`             | 컴파일러가 다루는 타입만 바꾸므로 외부 입력 검증에 사용하지 않음 |
 
 참고: [타입 좁히기](https://www.typescriptlang.org/docs/handbook/2/narrowing.html)
 
@@ -150,10 +159,10 @@ export function getSortedPrices(prices: readonly number[]): number[] {
 }
 ````
 
-| 구분                     | 보장 범위                                                                       |
-| ------------------------ | ------------------------------------------------------------------------------- |
-| `readonly`·`Readonly<T>` | 해당 참조의 타입 검사; 런타임 동결·깊은 불변성은 제외                           |
-| `toSorted()`             | 새 배열 반환; 객체 원소는 공유하므로 원본 객체도 보존해야 하면 해당 객체를 복사 |
+| 구분                      | 보장 범위                                                                                 |
+| ------------------------- | ----------------------------------------------------------------------------------------- |
+| `readonly`, `Readonly<T>` | 해당 참조를 통한 변경을 타입 검사에서 제한함. 런타임 동결이나 깊은 불변성은 보장하지 않음 |
+| `toSorted()`              | 새 배열을 반환하며 객체 원소는 공유함. 원본 객체도 보존해야 하면 해당 객체를 복사         |
 
 참고: [TypeScript의 읽기 전용 속성](https://www.typescriptlang.org/docs/handbook/2/objects.html#readonly-properties)
 
@@ -192,7 +201,7 @@ export function createProfilePatch(nickname: string | undefined): ProfilePatch {
 ````
 
 - `exactOptionalPropertyTypes`를 켜면 `nickname?: string`에 `undefined`를 대입할 수 없습니다. 생략은 `{}`, 명시적 `undefined`도 받는 계약은 `nickname?: string | undefined`로 구분합니다.
-- `0`·`false`·빈 문자열을 유지하고 `null`·`undefined`만 기본값으로 바꿀 때 `??`를 사용합니다. `null`이 독립된 의미를 가지면 그 분기를 먼저 처리합니다.
+- `null`과 `undefined`만 기본값으로 바꾸려면 `??`를 씁니다. 그러면 `0`, `false`, 빈 문자열은 그대로 유지됩니다. `null`에 별도 의미가 있으면 그 분기를 먼저 처리합니다.
 
 참고: [exactOptionalPropertyTypes](https://www.typescriptlang.org/tsconfig/exactOptionalPropertyTypes.html)
 

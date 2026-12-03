@@ -1,22 +1,18 @@
-// 스킬 검증 스크립트와 배포용 .mts 스크립트를 Node.js 타입 제거 실행 규칙으로 정적 검사합니다.
+// 도구 설정, 검증 스크립트, E2E 테스트, 배포용 스킬 스크립트를 Node.js 환경에서 검사합니다.
 //
-// 참고: https://nodejs.org/api/typescript.html#type-stripping
+// 참고: https://www.typescriptlang.org/tsconfig/
 {
+  "extends": "./tsconfig.base.json",
   "compilerOptions": {
-    "target": "ES2024",
-    "module": "NodeNext",
-    "moduleResolution": "NodeNext",
-
-    // TypeScript 7은 @types 패키지를 자동 로드하지 않으므로 Node 내장 타입만 명시합니다.
-    // 참고: https://www.typescriptlang.org/tsconfig/#types
-    "types": ["node"],
-    "strict": true,
-    "noUncheckedIndexedAccess": true,
-    "exactOptionalPropertyTypes": true,
-    "erasableSyntaxOnly": true,
-    "verbatimModuleSyntax": true,
-    "allowImportingTsExtensions": true,
-    "noEmit": true
+    // DOM 전역을 제외하고 Node.js 모듈 해석과 타입을 사용합니다.
+    // moduleResolution과 target은 nodenext의 기본값을 사용합니다.
+    //
+    // 참고: https://www.typescriptlang.org/tsconfig/module.html
+    // 참고: https://www.typescriptlang.org/tsconfig/lib.html
+    // 참고: https://www.typescriptlang.org/tsconfig/types.html
+    "lib": ["es2025"],
+    "module": "nodenext",
+    "types": ["node"]
   },
-  "include": ["scripts/**/*.ts", "skills/**/scripts/**/*.mts"]
+  "include": ["*.config.ts", "scripts/**/*.ts", "e2e/**/*.ts", "skills/*/scripts/*.ts"]
 }

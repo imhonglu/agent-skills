@@ -134,16 +134,16 @@ export async function createNoteDir(): Promise<{ readonly path: string } & Async
 ```
 
 ```ts
-// notes/testing/note-test.ts — Vitest 네이티브 fixture 어댑터
+// notes/testing/note-test.ts — Vitest 네이티브 fixture 어댑터 (Builder 문법, 자동 타입 추론)
 import { test } from "vitest";
 
 import { createNoteDir } from "./create-note-dir.ts";
 
-export const noteTest = test.extend<{ readonly noteDir: string }>({
-  noteDir: async ({}, use) => {
-    await using dir = await createNoteDir();
-    await use(dir.path);
-  },
+export const noteTest = test.extend("noteDir", async ({ onTestFinished }) => {
+  const dir = await createNoteDir();
+  onTestFinished(() => dir[Symbol.asyncDispose]());
+
+  return dir.path;
 });
 ```
 

@@ -1,14 +1,31 @@
 {
   "name": "@imhonglu/agent-skills",
+  "version": "0.0.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "validate": "node scripts/validate-skills.ts",
-    "typecheck": "tsc --noEmit",
-    "check": "pnpm run typecheck && pnpm run validate"
+    "check": "oxfmt --check && oxlint --type-check && cspell --no-progress . && pnpm run knip && pnpm test && pnpm run test:e2e",
+    "fix": "oxlint --fix && oxfmt",
+    "knip": "knip",
+    "prepare": "husky",
+    "test": "vitest run --project unit",
+    "test:e2e": "vitest run --project e2e",
+    "validate": "node scripts/validate-skills.ts"
   },
   "devDependencies": {
+    "@commitlint/cli": "^21.2.4",
+    "@commitlint/config-conventional": "^21.2.4",
+    "@commitlint/types": "^21.2.3",
     "@types/node": "^26.6.10",
-    "typescript": "^7.0.2"
+    "cspell": "^10.5.2",
+    "husky": "^9.1.7",
+    "knip": "^6.48.0",
+    "lint-staged": "^17.6.2",
+    "oxfmt": "^0.80.0",
+    "oxlint": "^1.95.0",
+    "oxlint-tsgolint": "^7.0.2008",
+    "skills": "^1.10.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.1"
   }
 }

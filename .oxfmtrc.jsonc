@@ -1,0 +1,7 @@
+// 기본 포맷 규칙에 import 정렬을 추가합니다.
+//
+// 참고: https://oxc.rs/docs/guide/usage/formatter/config
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "sortImports": true,
+}

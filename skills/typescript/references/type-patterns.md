@@ -4,7 +4,7 @@
 
 외부 입력은 `unknown`으로 받고, 속성의 존재·타입·값 제약을 검사한 뒤 공개 타입을 반환합니다. 기존 스키마 검증기가 같은 제약·정규화·추가 필드 처리 계약을 제공하면 재사용합니다.
 
-````ts
+```ts
 // users/types/user.ts
 
 /**
@@ -16,7 +16,7 @@ export interface User {
   readonly id: string;
   name: string;
 }
-````
+```
 
 ````ts
 // users/parse-user.ts

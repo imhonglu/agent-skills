@@ -6,6 +6,10 @@
     "target": "ES2024",
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
+
+    // TypeScript 7은 @types 패키지를 자동 로드하지 않으므로 Node 내장 타입만 명시합니다.
+    // 참고: https://www.typescriptlang.org/tsconfig/#types
+    "types": ["node"],
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "exactOptionalPropertyTypes": true,

@@ -16,6 +16,7 @@ import process from "node:process";
 const repoRoot = resolve(import.meta.dirname, "..");
 const skillsDir = join(repoRoot, "skills");
 const LEGACY_SKILL_NAMES = [
+  "config-authoring",
   "project-structure",
   "documentation",
   "simple-korean",

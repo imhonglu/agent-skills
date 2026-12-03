@@ -1,6 +1,6 @@
 /**
  * 모델 실행이나 채점 없이 기록된 Codex CLI 실행 결과를 집계합니다.
- * Node.js 22.18+ / 24+ 내장 타입 제거(type stripping)로 외부 의존성 없이 실행됩니다.
+ * Node.js 26+ 내장 타입 제거(type stripping)로 외부 의존성 없이 실행됩니다.
  */
 
 import { readFileSync } from "node:fs";

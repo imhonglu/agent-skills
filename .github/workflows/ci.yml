@@ -1,4 +1,4 @@
-# main 브랜치 푸시와 풀 리퀘스트에서 타입 검사·스킬 메타데이터·CLI 탐색을 검증합니다.
+# main 브랜치 푸시와 풀 리퀘스트에서 mise 잠금 도구(Node 26·pnpm 12)로 타입 검사·스킬 메타데이터·CLI 탐색을 검증합니다.
 #
 # 참고: https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax
 name: ci
@@ -17,14 +17,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 12
-      - uses: actions/setup-node@v4
-        with:
-          # Node.js 24 LTS는 내장 타입 제거로 .ts/.mts 스크립트를 경고 없이 직접 실행합니다.
-          node-version: "24"
-          cache: "pnpm"
+      - uses: jdx/mise-action@v4
+
+        # CI 플랫폼의 잠금 정보에 설치 URL이 없으면 설치를 실패시킵니다.
+        # 참고: https://mise.jdx.dev/dev-tools/mise-lock.html#strict-lockfile-mode
+        env:
+          MISE_LOCKED: "1"
       - run: pnpm install --frozen-lockfile
       - name: Typecheck and validate skills
         run: pnpm check

@@ -1,6 +1,8 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, join, relative, resolve } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import process from "node:process";
+
+import { parse } from "yaml";
 
 const LEGACY_SKILL_NAMES = [
   "config-authoring",
@@ -11,6 +13,9 @@ const LEGACY_SKILL_NAMES = [
 ] as const;
 
 const TEST_FILE_PATTERN = /\.(?:test|spec|e2e)\.[^.]+$/u;
+const MAX_SKILL_NAME_LENGTH = 64;
+const MAX_DESCRIPTION_LENGTH = 1024;
+const MAX_SKILL_LINES = 500;
 
 export interface SkillValidationResult {
   readonly skillNames: readonly string[];
@@ -33,14 +38,46 @@ function walkFiles(dir: string): string[] {
   return results;
 }
 
-function parseFrontmatter(content: string): string | null {
-  const match = /^---\n([\s\S]*?)\n---\n/u.exec(content);
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
 
-  return match?.[1] ?? null;
+function parseFrontmatter(content: string): Record<string, unknown> | null {
+  const source = /^---\n((?:[^\n]*\n)*?)---(?:\n|$)/u.exec(content)?.[1];
+
+  if (source === undefined) {
+    return null;
+  }
+
+  try {
+    const parsed: unknown = parse(source);
+    return isRecord(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
 }
 
 function stripFencedCodeBlocks(markdown: string): string {
-  return markdown.replace(/^(`{3,}|~{3,}).*\n[\s\S]*?^\1[ \t]*$/gmu, "");
+  const lines: string[] = [];
+  let openFence: string | undefined;
+
+  for (const line of markdown.split("\n")) {
+    const match = /^ {0,3}(`{3,}|~{3,})(.*)$/su.exec(line);
+    const fence = match?.[1];
+    const rest = match?.[2] ?? "";
+
+    if (openFence !== undefined) {
+      if (fence?.startsWith(openFence) && /^[ \t]*$/u.test(rest)) {
+        openFence = undefined;
+      }
+    } else if (fence !== undefined && (fence.startsWith("~") || !rest.includes("`"))) {
+      openFence = fence;
+    } else {
+      lines.push(line);
+    }
+  }
+
+  return lines.join("\n");
 }
 
 export function validateSkillsDirectory(repoRoot: string): SkillValidationResult {
@@ -68,6 +105,12 @@ export function validateSkillsDirectory(repoRoot: string): SkillValidationResult
       errors.push(`skills/${skillName}: 디렉터리 이름은 kebab-case여야 합니다.`);
     }
 
+    if (skillName.length > MAX_SKILL_NAME_LENGTH) {
+      errors.push(
+        `skills/${skillName}: 스킬 이름은 ${String(MAX_SKILL_NAME_LENGTH)}자 이하여야 합니다.`,
+      );
+    }
+
     const skillDir = join(skillsDir, skillName);
     const skillFile = join(skillDir, "SKILL.md");
 
@@ -77,6 +120,16 @@ export function validateSkillsDirectory(repoRoot: string): SkillValidationResult
     }
 
     const content = readFileSync(skillFile, "utf8").replaceAll("\r\n", "\n");
+    const lineCount = content.endsWith("\n")
+      ? content.split("\n").length - 1
+      : content.split("\n").length;
+
+    if (lineCount > MAX_SKILL_LINES) {
+      errors.push(
+        `skills/${skillName}/SKILL.md: 본문은 ${String(MAX_SKILL_LINES)}줄 이하여야 합니다(현재 ${String(lineCount)}줄).`,
+      );
+    }
+
     const frontmatter = parseFrontmatter(content);
 
     if (frontmatter === null) {
@@ -84,22 +137,36 @@ export function validateSkillsDirectory(repoRoot: string): SkillValidationResult
         `skills/${skillName}/SKILL.md: YAML frontmatter가 없거나 형식이 올바르지 않습니다.`,
       );
     } else {
-      const nameMatch = /^name:[ \t]*(.*)$/mu.exec(frontmatter);
-      const descMatch = /^description:[ \t]*(.*)$/mu.exec(frontmatter);
-      const parsedName = nameMatch?.[1]?.trim().replace(/^["']|["']$/gu, "");
-      const parsedDesc = descMatch?.[1]?.trim();
+      const { name: parsedName, metadata } = frontmatter;
+      const parsedDesc = frontmatter.description ?? "";
 
-      if (parsedName !== skillName) {
+      if (typeof parsedName !== "string") {
+        errors.push(`skills/${skillName}/SKILL.md: frontmatter name은 문자열이어야 합니다.`);
+      } else if (parsedName !== skillName) {
         errors.push(
-          `skills/${skillName}/SKILL.md: frontmatter name("${parsedName ?? ""}")이 디렉터리 이름과 다릅니다.`,
+          `skills/${skillName}/SKILL.md: frontmatter name("${parsedName}")이 디렉터리 이름과 다릅니다.`,
         );
+        if (parsedName.length > MAX_SKILL_NAME_LENGTH) {
+          errors.push(
+            `skills/${skillName}/SKILL.md: frontmatter name은 ${String(MAX_SKILL_NAME_LENGTH)}자 이하여야 합니다.`,
+          );
+        }
       }
 
-      if (parsedDesc === undefined || parsedDesc.length === 0) {
+      if (typeof parsedDesc !== "string") {
+        errors.push(`skills/${skillName}/SKILL.md: frontmatter description은 문자열이어야 합니다.`);
+      } else if (parsedDesc.trim().length === 0) {
         errors.push(`skills/${skillName}/SKILL.md: frontmatter description이 비어 있습니다.`);
+      } else {
+        const length = Array.from(parsedDesc).length;
+        if (length > MAX_DESCRIPTION_LENGTH) {
+          errors.push(
+            `skills/${skillName}/SKILL.md: frontmatter description은 ${String(MAX_DESCRIPTION_LENGTH)}자 이하여야 합니다(현재 ${String(length)}자).`,
+          );
+        }
       }
 
-      if (/^[ \t]*internal:[ \t]*true\b/mu.test(frontmatter)) {
+      if (isRecord(metadata) && metadata.internal === true) {
         errors.push(
           `skills/${skillName}/SKILL.md: 공개 배포 저장소에서는 metadata.internal: true를 제거해야 합니다.`,
         );
@@ -108,11 +175,19 @@ export function validateSkillsDirectory(repoRoot: string): SkillValidationResult
 
     for (const file of walkFiles(skillDir)) {
       const relPath = relative(repoRoot, file).replaceAll("\\", "/");
+      const relInsideSkill = relative(skillDir, file).replaceAll("\\", "/");
 
       if (TEST_FILE_PATTERN.test(relPath)) {
         errors.push(
           `${relPath}: 배포 영역(skills/)에는 테스트 파일을 두지 마세요. scripts/ 또는 루트 e2e/에 배치합니다.`,
         );
+      }
+
+      if (
+        relInsideSkill.startsWith("references/") &&
+        relInsideSkill.slice("references/".length).includes("/")
+      ) {
+        errors.push(`${relPath}: references/는 1단계 깊이로 유지하세요(하위 디렉터리 중첩 금지).`);
       }
 
       if (relPath.includes("/scripts/") && !relPath.endsWith(".ts")) {
@@ -147,8 +222,15 @@ export function validateSkillsDirectory(repoRoot: string): SkillValidationResult
         }
 
         const target = resolve(dirname(file), href);
+        const relativeTarget = relative(skillDir, target);
 
-        if (!existsSync(target)) {
+        if (
+          relativeTarget === ".." ||
+          relativeTarget.startsWith(`..${sep}`) ||
+          isAbsolute(relativeTarget)
+        ) {
+          errors.push(`${relPath}: 스킬 디렉터리 밖을 참조하는 상대 링크 (${href})`);
+        } else if (!existsSync(target)) {
           errors.push(`${relPath}: 깨진 상대 링크 (${href})`);
         }
       }

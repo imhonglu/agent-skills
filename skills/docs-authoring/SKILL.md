@@ -1,6 +1,6 @@
 ---
-name: documentation
-description: 기술 문서·README·API 설명·사용 안내·설계 제안·결정 기록·PR 설명을 작성·갱신할 때 사용합니다. 독자의 작업에 맞춰 근거·정보 배치·실행 조건·Markdown·API 계약 설명을 정합니다. AGENTS.md·스킬 지침 작성과 한국어 문장 표현만 다듬는 작업은 대상이 아닙니다.
+name: docs-authoring
+description: 기술 문서·README·API 설명·사용 안내·설계 제안·결정 기록(ADR)을 작성·갱신할 때 사용합니다. 독자의 작업에 맞춰 근거·정보 배치·실행 조건·Markdown·API 계약 설명을 정합니다. PR·MR 작성(pr-authoring), AGENTS.md·스킬 지침 작성, 한국어 문장 표현만 다듬는 작업(korean-editing)은 대상이 아닙니다.
 ---
 
 # 문서 작성·정제
@@ -31,7 +31,6 @@ description: 기술 문서·README·API 설명·사용 안내·설계 제안·�
 | API 계약            | 소유 선언에 계약, 사용 안내에 조합 절차          | [주석 위치](references/api-contracts.md)                |
 | 운영·사용 절차      | 적용 조건 → 행동·예제 → 성공 기준                | [구조 선택](references/document-structure.md#구조-선택) |
 | 설계 제안·결정 기록 | 문제·제약 → 제안·근거 → 대안·확인 방법·결정 상태 | [설계안](references/document-structure.md#설계안)       |
-| PR 설명             | 변경 이유 → 최종 변경 → 검증·제약                | [PR 설명](references/document-structure.md#pr-설명)     |
 
 명령 앞에 작업 디렉터리·필수 설정·입력·실행 효과를, 뒤에 성공 결과와 알려진 실패 대응을 둡니다. 비밀값 대신 제공 방법을 쓰고, 실행 불가능한 발췌·템플릿·모의 응답은 그 성격을 명시합니다.
 

@@ -66,13 +66,6 @@ export type * from "./types/transport.ts";
 측정 전이므로 방식은 미결정입니다.
 ```
 
-## PR 설명
-
-대상 PR의 base와 head 사이 최종 변경에 제목·본문을 맞춥니다. 변경 이유부터 쓰고 영향받는 동작과 검증 근거를 잇습니다. 되돌린 시도는 최종 선택을 설명하는 데 필요할 때만 남깁니다.
-기존 본문의 이미지·재현 자료·관련 이슈는 유지합니다. 저장소 템플릿의 필수 항목을 채우고, 추가 검증은 이번 변경의 동작을 확인한 근거로 설명합니다. 코드 위치는 저장소 상대 경로나 고정 리비전 링크로 연결합니다.
-
-참고: [Codex의 PR 설명 작성 기준](https://github.com/openai/codex/blob/5e96aabd68dc6194f5ad928cb7f5d0bc71b72df9/.codex/skills/codex-pr-body/SKILL.md)
-
 ## Markdown 외부 링크
 
 자료 하나는 설명 가까이에 두고, 링크 이름에 확인할 내용을 씁니다.

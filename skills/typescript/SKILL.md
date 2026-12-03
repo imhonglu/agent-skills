@@ -1,11 +1,12 @@
 ---
 name: typescript
-description: TypeScript의 API·타입 추론·단일 진입 파일·도메인 types/ 배치·모듈 계약·비동기 수명을 설계하고 구현합니다. TS/TSX 구현·리팩터링·타입 오류 수정·TSDoc 문법, 패키지 exports·타입 검사·빌드 구성에 사용합니다. 도메인 책임 경계 설계와 테스트 시나리오 작성은 대상이 아닙니다.
+description: TypeScript의 API·타입 추론·타입 안전성·모듈 export 문법·비동기 수명·TSDoc과 TS 패키지 exports·타입 검사·빌드 구성을 설계하고 구현합니다. TS/TSX 구현·리팩터링·타입 오류 수정에 사용합니다. 도메인 경계·언어 무관 디렉터리 배치 설계(code-architecture)와 테스트 시나리오 작성(testing)은 대상이 아닙니다.
 ---
 
 # TypeScript 설계·구현
 
-함수·타입·파일·export 규칙은 사용자 기본값이며 명시한 예외에서만 다른 형태를 선택합니다.
+함수·타입·export 규칙은 사용자 기본값이며 명시한 예외에서만 다른 형태를 선택합니다.
+도메인 경계와 언어 무관 파일·디렉터리 배치(단일 진입 파일, `<domain>/types/`, `<domain>/testing/`, 단일 배럴)는 `code-architecture` 기준을 따르고, 이 스킬은 TypeScript 고유의 문법·타입·비동기·패키지 구성을 다룹니다.
 공개 API를 바꾸거나 파일을 옮기면 입력·반환·오류·수명 계약과 TSDoc·테스트·호출부를 함께 갱신합니다.
 
 ## 기본 선언
@@ -29,40 +30,10 @@ description: TypeScript의 API·타입 추론·단일 진입 파일·도메인 t
 호출 사이 보존할 상태가 없으면 함수, 인스턴스별 가변 상태·자원 수명이 있으면 클래스나 클로저, 구체 구현을 숨길 때는 팩토리 함수를 사용합니다([구현 선택 예제](references/implementation-design.md)).
 표준 API·설치된 라이브러리가 필요한 계약을 제공하면 그대로 쓰고, 계약이 다를 때만 얇은 어댑터를 둡니다.
 
-### 모듈과 파일 배치
+### TypeScript 모듈 export와 패키지 구성
 
-공개 런타임 API(함수·클래스·상수)는 **단일 파일 단일 엔트리**(주요 named export 하나당 `kebab-case` 파일 하나)를 기본으로 합니다.
-독립 도메인 타입은 소유 도메인 아래 **`<domain>/types/`** 디렉터리에 계약(또는 밀접한 판별 유니온 하나)당 파일 하나로 분리합니다.
-
-```text
-src/
-├── index.ts                     # 소비자용 단일 배럴 (export * / export type *)
-└── labels/
-    ├── types/
-    │   └── label-format.ts      # 도메인 독립 타입 계약 (LabelFormat)
-    ├── join-labels.ts           # joinLabels와 전용 JoinLabelsOptions
-    ├── join-labels.test.ts
-    ├── split-labels.ts          # splitLabels
-    └── testing/
-        └── create-labels.ts     # 해당 영역의 테스트 도우미
-```
-
-| 선언의 관계                                                               | 배치                                                             |
-| ------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| 공개 런타임 API(함수·클래스·상수·에러 클래스)                             | 소유 도메인의 `kebab-case` 단일 파일                             |
-| API와 1:1 수명인 전용 `*Options`·`*Input`·단순 `*Result`                  | 해당 API와 같은 파일                                             |
-| 런타임 상수·스키마 파생 타입(`typeof CONST[number]`, `z.infer<...>`)      | 다른 파일이 import하더라도 원천 상수·스키마 파일에 동거          |
-| 2개 이상 파일에서 참조하는 공유 타입·독립 도메인 모델·다중 분기 판별 유니온 | 소유 도메인의 `<domain>/types/<type-name>.ts` (유니온 멤버 포함) |
-| 패키지 내부 전용 공유 도우미 모듈                                         | 소유 도메인의 별도 파일로 두고 `src/index.ts` 배럴에서 제외      |
-| 한 구현에서만 쓰는 도우미                                                 | 사용하는 구현 파일에 비공개 선언                                 |
-
-- 루트 전역 `src/types/`에 여러 도메인의 타입을 모으지 않고, `<domain>/types/index.ts` 같은 중간 배럴도 만들지 않습니다.
-- 프레임워크·도구가 다중 export나 고정 파일명을 요구할 때만 단일 엔트리 원칙의 예외를 둡니다.
-- 공개 배럴은 패키지당 하나(`src/index.ts`)에서 런타임은 `export *`, `<domain>/types/`는 `export type *`로 직접 재수출합니다([단일 배럴](references/entry-points.md#단일-배럴), 실행 환경 격리·소비자 테스트 도우미·기존 하위 경로 유지에만 [추가 배럴](references/entry-points.md#분리가-필요한-배럴)).
-- 다른 패키지는 공개 경로를, 내부 구현은 자신의 배럴을 거치지 않고 선언 파일을 직접 참조합니다.
 - named export를 기본으로 하고(도구 요구 시에만 default export), 타입 전용 의존성은 `import type`·`export type`으로 표시합니다.
-
-### 패키지 구성
+- 루트 배럴(`src/index.ts`)에서 런타임 모듈은 `export *`, 타입 전용 모듈(`<domain>/types/*.ts`)은 `export type *`로 직접 재수출합니다([단일 배럴](references/entry-points.md#단일-배럴), 환경 격리·소비자 테스트 도우미에는 [추가 배럴](references/entry-points.md#분리가-필요한-배럴)).
 
 | 작업                                      | 참고 문서                                                            |
 | ----------------------------------------- | -------------------------------------------------------------------- |

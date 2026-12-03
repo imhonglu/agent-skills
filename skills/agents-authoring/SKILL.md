@@ -1,6 +1,6 @@
 ---
 name: agents-authoring
-description: 저장소와 하위 경로의 에이전트 지침(AGENTS.md, CLAUDE.md)을 작성·정리·감사합니다. 명령·검증·권한 동기화, 지침 간 중복·충돌 해소, 기본값·최신 안정 버전 우선 원칙을 상시 지침에 반영하는 요청에 사용합니다. SKILL.md 작성(skill-authoring), 기술 문서·README 작성(docs-authoring), 실행 비교 평가(skill-eval) 중 하나만 요청하는 경우는 제외합니다.
+description: 저장소와 하위 경로의 에이전트 지침(AGENTS.md, CLAUDE.md)을 작성·정리·감사합니다. 명령·검증·권한 동기화, 지침 간 중복·충돌 해소, 기본값·최신 안정 버전 우선 원칙을 상시 지침에 반영하는 요청에 사용합니다. SKILL.md 작성(skill-authoring), 기술 문서·README 작성(docs-authoring), 실행 비교 평가 중 하나만 요청하는 경우는 제외합니다.
 ---
 
 # 저장소 에이전트 지침 작성·정제

@@ -1,6 +1,6 @@
 ---
 name: testing
-description: 코드와 API, UI의 검증 계약을 정하고 테스트를 설계·작성·수정합니다. Vitest나 Playwright로 유닛, 통합, E2E(e2e/*.e2e.ts), 브라우저 테스트를 다룹니다. 타입 테스트(expectTypeOf), 속성 기반 테스트(PBT, fast-check), 픽스처(fixture) 구성(test.extend, AsyncDisposable), 모킹, 회귀 테스트와 실패 분석에 사용합니다. 에이전트 지침의 실행 비교 평가(skill-eval)만 요청하거나 버그 원인 추적 중심의 디버깅(debugging)만 요청하면 대상에서 제외합니다.
+description: 코드와 API, UI의 검증 계약을 정하고 테스트를 설계·작성·수정합니다. Vitest나 Playwright로 유닛, 통합, E2E(e2e/*.e2e.ts), 브라우저 테스트를 다룹니다. 타입 테스트(expectTypeOf), 속성 기반 테스트(PBT, fast-check), 픽스처(fixture) 구성(test.extend, AsyncDisposable), 모킹, 회귀 테스트와 실패 분석에 사용합니다. 에이전트 지침의 실행 비교 평가만 요청하거나 버그 원인 추적 중심의 디버깅(debugging)만 요청하면 대상에서 제외합니다.
 ---
 
 # 테스트 설계·작성

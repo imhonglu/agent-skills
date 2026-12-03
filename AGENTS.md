@@ -33,15 +33,17 @@
 | `scripts/*` | 저장소 내부 검증·도구 및 인접 유닛 테스트 (`*.test.ts`)       |
 | `e2e/*`     | 배포 CLI·`skills` CLI 탐색 종단 간 테스트 (`*.e2e.ts`)        |
 
-모든 공개 스킬 정본은 `skills/<kebab-case>/SKILL.md`에 두고, 상세 예제는 `references/`, 실행 보조 스크립트는 `scripts/`에 둡니다. 이 저장소는 공개 배포 전용이므로 `metadata.internal: true`를 사용하지 않습니다.
+공개 스킬 11개의 정본은 `skills/<kebab-case>/SKILL.md`에 두고, 상세 예제는 `references/`, 실행 보조 스크립트는 `scripts/`에 둡니다. 이 저장소는 공개 배포 전용이므로 `metadata.internal: true`를 사용하지 않습니다.
+
+에이전트 지침의 실행 비교 평가는 [imhonglu/agent-harness](https://github.com/imhonglu/agent-harness)에서 담당합니다.
 
 스킬 이름은 아래 3가지 규칙 중 하나를 따릅니다.
 
-| 구분                       | 규칙                                                  | 예                                                                                                      |
-| -------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| 언어·기술 자체             | 소문자 고유 명사 1단어                                | `typescript`                                                                                            |
-| 보편 엔지니어링 활동       | 간결한 활동·영역명(1~2단어)                           | `code-architecture`, `testing`, `code-review`, `debugging`, `git-commit`                                |
-| 특정 산출물 작성·편집·평가 | `<대상>-authoring` / `<대상>-editing` / `<대상>-eval` | `docs-authoring`, `pr-authoring`, `agents-authoring`, `skill-authoring`, `korean-editing`, `skill-eval` |
+| 구분                  | 규칙                                  | 예                                                                                        |
+| --------------------- | ------------------------------------- | ----------------------------------------------------------------------------------------- |
+| 언어·기술 자체        | 소문자 고유 명사 1단어                | `typescript`                                                                              |
+| 보편 엔지니어링 활동  | 간결한 활동·영역명(1~2단어)           | `code-architecture`, `testing`, `code-review`, `debugging`, `git-commit`                  |
+| 특정 산출물 작성·편집 | `<대상>-authoring` / `<대상>-editing` | `docs-authoring`, `pr-authoring`, `agents-authoring`, `skill-authoring`, `korean-editing` |
 
 ## 스킬 스크립트 규칙 (TypeScript)
 

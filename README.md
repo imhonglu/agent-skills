@@ -4,7 +4,7 @@
 
 ## 설치
 
-전체 12개 스킬을 프로젝트에 설치합니다(`.agents/skills/` 정본, `.claude/skills/` 심볼릭 링크, `skills-lock.json` 갱신).
+전체 11개 스킬을 프로젝트에 설치합니다(`.agents/skills/` 정본, `.claude/skills/` 심볼릭 링크, `skills-lock.json` 갱신).
 
 ```sh
 npx skills add imhonglu/agent-skills -a universal -a claude-code
@@ -22,7 +22,7 @@ npx skills add imhonglu/agent-skills --skill code-architecture --skill typescrip
 npx -y skills update -p -y
 ```
 
-## 포함 스킬 (관심사별 12개)
+## 포함 스킬 (관심사별 11개)
 
 | 관심사 축         | 스킬                | 핵심 소유 경계                                                                                                        |
 | ----------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------- |
@@ -37,7 +37,8 @@ npx -y skills update -p -y
 | **Git·협업**      | `pr-authoring`      | GitHub PR·GitLab MR 공통 표준 템플릿·제목/본문 작성·갱신·`gh`/`glab` 절차                                             |
 | **에이전트 메타** | `agents-authoring`  | `AGENTS.md` 작성·정제(기본값·최신 안정 버전 우선·근거 링크·잠금 정본 원칙 포함)                                       |
 | **에이전트 메타** | `skill-authoring`   | `SKILL.md` 선택 조건·경계·본문·참고 문서 작성·정제                                                                    |
-| **에이전트 메타** | `skill-eval`        | 동일 과제·조건 실행 비교를 통한 지침 개선·효과 평가                                                                   |
+
+에이전트 지침의 실행 비교 평가는 [imhonglu/agent-harness](https://github.com/imhonglu/agent-harness)에서 담당합니다.
 
 ## 스크립트 실행 환경
 

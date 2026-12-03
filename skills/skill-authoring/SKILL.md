@@ -1,6 +1,6 @@
 ---
 name: skill-authoring
-description: SKILL.md 스킬을 새로 작성하고 기존 스킬의 트리거(description), 디렉터리 구조, 본문 실용성, 참고 문서(references/)를 감사하거나 정제합니다. 새 스킬 설계, 스킬 다듬기·리팩터링, 과다·미발동(over/under-trigger) 조정, 스킬 간 중복·경계 정리에 사용합니다. 저장소 AGENTS.md 작성(agents-authoring), 실행 비교 평가만 요청하는 경우(skill-eval), 설치·배포 설정은 대상이 아닙니다.
+description: SKILL.md 스킬을 새로 작성하고 기존 스킬의 트리거(description), 디렉터리 구조, 본문 실용성, 참고 문서(references/)를 감사하거나 정제합니다. 새 스킬 설계, 스킬 다듬기·리팩터링, 과다·미발동(over/under-trigger) 조정, 스킬 간 중복·경계 정리에 사용합니다. 저장소 AGENTS.md 작성(agents-authoring), 실행 비교 평가만 요청하는 경우, 설치·배포 설정은 대상이 아닙니다.
 ---
 
 # 스킬 작성·정제

@@ -20,7 +20,6 @@ const EXPECTED_SKILLS = [
   "korean-editing",
   "pr-authoring",
   "skill-authoring",
-  "skill-eval",
   "testing",
   "typescript",
 ] as const;
@@ -47,7 +46,7 @@ const test = base.extend("tempRepo", async ({ onTestFinished }) => {
 });
 
 describe("validateSkillsDirectory", () => {
-  test("저장소의 12개 공개 스킬이 모든 규칙을 통과한다", () => {
+  test("저장소의 11개 공개 스킬이 모든 규칙을 통과한다", () => {
     const result = validateSkillsDirectory(REPO_ROOT);
 
     expect(result.errors).toEqual([]);

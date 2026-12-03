@@ -45,7 +45,7 @@ description: TypeScript의 타입 추론과 타입 안전성을 유지하며 TS/
 | 작업                                                                        | 참고할 기준                                                          |
 | --------------------------------------------------------------------------- | -------------------------------------------------------------------- |
 | 패키지를 추가하거나 의존성과 공통 검사를 연결할 때                          | [패키지 구성](references/package-configuration.md)                   |
-| `exports`로 환경별 구현을 고르거나 import 부수 효과, CLI 진입점을 설정할 때 | [진입점 설정](references/entry-points.md)                            |
+| `exports`와 import 부수 효과를 설정하거나 CLI 단일 진입점 `bin`을 선언할 때 | [진입점 설정](references/entry-points.md)                            |
 | 빌드나 릴리스 책임을 정하고 배포 파일의 실행을 확인할 때                    | [빌드와 릴리스](references/package-configuration.md#빌드와-릴리스)   |
 | 타입 환경을 분리하거나 검사 대상 파일과 경로 별칭을 확인할 때               | [타입 검사 범위](references/package-configuration.md#타입-검사-범위) |
 

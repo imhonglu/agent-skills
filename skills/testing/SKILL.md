@@ -1,6 +1,6 @@
 ---
 name: testing
-description: 코드와 API, UI의 검증 계약을 정하고 테스트를 설계·작성·수정합니다. Vitest나 Playwright로 유닛, 통합, E2E(e2e/*.e2e.ts), 브라우저 테스트를 다룹니다. 타입 테스트(expectTypeOf), 속성 기반 테스트(PBT, fast-check), fixture 구성(test.extend, AsyncDisposable), 모킹, 회귀 테스트와 실패 분석에 사용합니다. 에이전트 지침의 실행 비교 평가(skill-eval)만 요청하거나 버그 원인 추적 중심의 디버깅(debugging)만 요청하면 대상에서 제외합니다.
+description: 코드와 API, UI의 검증 계약을 정하고 테스트를 설계·작성·수정합니다. Vitest나 Playwright로 유닛, 통합, E2E(e2e/*.e2e.ts), 브라우저 테스트를 다룹니다. 타입 테스트(expectTypeOf), 속성 기반 테스트(PBT, fast-check), 픽스처(fixture) 구성(test.extend, AsyncDisposable), 모킹, 회귀 테스트와 실패 분석에 사용합니다. 에이전트 지침의 실행 비교 평가(skill-eval)만 요청하거나 버그 원인 추적 중심의 디버깅(debugging)만 요청하면 대상에서 제외합니다.
 ---
 
 # 테스트 설계·작성
@@ -39,7 +39,7 @@ description: 코드와 API, UI의 검증 계약을 정하고 테스트를 설계
 - 한 사례 안에서 사용을 마치는 Disposable 자원은 `using` 또는 `await using`으로 정리합니다. [실제 파일 예제](references/integration-tests.md#실제-파일에-저장한-메모-다시-읽기)
 - 공유 상태를 바꾸지 않는 사례만 `concurrent`로 실행하고 콜백의 `{ expect }`로 단언합니다. 전역 모킹이나 가짜 시계를 바꾸는 사례는 순차 실행합니다. [Vitest 병렬 실행](https://vitest.dev/guide/parallelism.html#test-parallelism)
 
-### 도우미와 fixture
+### 도우미와 픽스처
 
 검증 경계와 소유자, 수명이 모두 같은 준비만 묶습니다. 실패 입력을 그대로 전달하고 단언이나 재시도를 도우미 안에 숨기지 않습니다.
 
@@ -52,7 +52,7 @@ description: 코드와 API, UI의 검증 계약을 정하고 테스트를 설계
 반복 준비는 두 층으로 나눕니다.
 
 1. 핵심 도우미는 테스트 도구에 의존하지 않게 만듭니다. 입력 데이터는 순수 팩토리로 만들고, 정리가 필요한 비동기 자원은 `AsyncDisposable`로 반환합니다.
-2. 여러 사례가 같은 종류의 자원을 쓰면 Vitest 5 Builder의 `test.extend`로 감쌉니다. 사례마다 자원을 만들고 `onTestFinished`에 정리를 등록합니다. Playwright에서는 `base.extend`를 사용합니다. [fixture 조합 예제](references/integration-tests.md#vitest-testextend-fixture와-asyncdisposable-조합)
+2. 여러 사례가 같은 종류의 자원을 쓰면 Vitest 5 Builder의 `test.extend`로 감쌉니다. 사례마다 자원을 만들고 `onTestFinished`에 정리를 등록합니다. Playwright에서는 `base.extend`를 사용합니다. [픽스처 조합 예제](references/integration-tests.md#vitest-testextend-픽스처와-asyncdisposable-조합)
 
 기존 스위트에서 준비 훅을 유지해야 하면 자원을 마지막으로 쓰는 시점에 맞춰 정리합니다. [수명과 훅 선택](references/integration-tests.md#수명과-훅-선택)
 

@@ -16,7 +16,7 @@ manifest의 `runs[].path`는 manifest 위치 기준입니다. 각 실행 폴더�
 
 예시 단가이며 현재 가격을 뜻하지 않습니다. 비용 비교에는 양쪽에 같은 명시적 단가를 적용합니다. 단가를 생략하거나 별도 캐시 쓰기 토큰의 단가가 없으면 비용은 `null`입니다.
 
-스킬 디렉터리에서 Node.js(22.18+ / 24+)로 직접 실행합니다(외부 의존성·빌드 불필요).
+스킬 디렉터리에서 최신 Node.js(26+, 타입 제거 내장)로 직접 실행합니다(외부 의존성·빌드 불필요).
 
 ```sh
 node scripts/summarize-evaluation.mts /absolute/path/evaluation.json

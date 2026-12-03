@@ -118,6 +118,54 @@ it.each(["첫 메모", "다음 메모"])("파일에 저장한 %s를 다시 읽�
 });
 ```
 
+### Vitest `test.extend` Fixture와 `AsyncDisposable` 조합
+
+도메인 테스트 도우미(`<domain>/testing/<helper>.ts`)를 표준 `AsyncDisposable`로 작성하면, 단일 테스트에서는 `await using`으로 바로 쓰고, 여러 테스트가 같은 격리 자원을 반복 사용할 때는 Vitest `test.extend(...)`에 꽂아 전역 가변 변수(`let` + `beforeEach`) 없이 자동 setup/teardown과 병렬 실행(`concurrent`)을 모두 얻을 수 있습니다.
+
+```ts
+// notes/testing/create-note-dir.ts — 도구 비종속 표준 AsyncDisposable 도우미
+import { mkdtempDisposable } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+export async function createNoteDir(): Promise<{ readonly path: string } & AsyncDisposable> {
+  return mkdtempDisposable(join(tmpdir(), "note-store-"));
+}
+```
+
+```ts
+// notes/testing/note-test.ts — Vitest 네이티브 fixture 어댑터
+import { test } from "vitest";
+
+import { createNoteDir } from "./create-note-dir.ts";
+
+export const noteTest = test.extend<{ readonly noteDir: string }>({
+  noteDir: async ({}, use) => {
+    await using dir = await createNoteDir();
+    await use(dir.path);
+  },
+});
+```
+
+```ts
+// notes/save-note.integration.test.ts
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+
+import { saveNote } from "./save-note.ts";
+import { noteTest } from "./testing/note-test.ts";
+
+noteTest.concurrent("앞뒤 공백을 제거해 저장한다", async ({ noteDir, expect }) => {
+  const filePath = join(noteDir, "memo.txt");
+
+  await saveNote(filePath, "  회의 안건  ");
+
+  expect(await readFile(filePath, "utf8")).toBe("회의 안건");
+});
+```
+
+참고: [Vitest Test Context와 `test.extend`](https://vitest.dev/guide/test-context#extend-test-context)
+
 ### 정리 순서와 완료
 
 1. 테스트 본문의 `using`·`await using`

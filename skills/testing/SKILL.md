@@ -18,11 +18,12 @@ description: 코드·API·UI의 검증 계약·시나리오·격리 범위를 �
 | 외부 자원 없는 계산·분기·상태 전이     | 유닛: `get-shipping-fee.test.ts`                | [유닛 테스트](references/unit-tests.md)        |
 | 입력 공간 전체의 불변식·왕복·멱등·분류 | 속성 기반: 일반 `.test.ts` 내 `fc.assert` 병행  | [속성 기반 테스트](references/property-tests.md) |
 | 실제 저장·조회, 모듈·DB·HTTP 연동      | 통합: `save-note.integration.test.ts`           | [통합 테스트](references/integration-tests.md) |
+| 전체 사용자·CLI 흐름의 종단 간 검증    | E2E: 루트 `e2e/<시나리오>.e2e.ts`               | [실제 환경·배포물](references/integration-tests.md#실제-환경과-배포물) |
 | DOM·이벤트·브라우저 API                | 브라우저: `create-cart-counter.browser.test.ts` | [브라우저 테스트](references/browser-tests.md) |
 | 공개 API의 타입·추론                   | 일반 `.test.ts` 내 `expectTypeOf` 병행          | [값과 타입 검증](references/type-tests.md)     |
 
-- 테스트는 구현 가까이에 두고, 책임·격리·실행 비용이 다를 때만 파일을 나눕니다.
-- 새 테스트는 `.test.ts`/`.test.tsx`를 기본으로 하고, 격리·실행 비용이 달라 유닛 테스트와 분리할 때만 `.integration.test.ts`를 씁니다(타입·속성 테스트 전용 접미사 금지). 브라우저 테스트는 브라우저 프로젝트의 `include`·`exclude`에 맞춥니다.
+- 유닛·통합·속성·타입 테스트는 구현 가까이에 `.test.ts`/`.test.tsx`로 두어 Vitest 기본 탐색을 그대로 활용하고, 격리·실행 비용이 달라 분리할 때만 `.integration.test.ts`를 씁니다(타입·속성 전용 접미사 금지).
+- E2E 테스트는 저장소 또는 패키지 루트의 `e2e/*.e2e.ts`에 두고 별도 실행 스크립트나 프로젝트로 분리합니다(배치 경계는 `code-architecture` 기준). 브라우저 테스트는 브라우저 프로젝트의 `include`·`exclude`에 맞춥니다.
 
 ### 사례 작성 (린 테스트 원칙)
 
@@ -39,8 +40,9 @@ description: 코드·API·UI의 검증 계약·시나리오·격리 범위를 �
 
 - Disposable 자원은 `using`·`await using`([파일 I/O](references/integration-tests.md#실제-파일에-저장한-메모-다시-읽기)), 공유 훅 수명은 [수명과 훅 선택](references/integration-tests.md#수명과-훅-선택), 비동기 순서·함수/모듈/시간 모킹은 [모킹](references/mocking.md)을 따릅니다.
 - [`concurrent`](https://vitest.dev/guide/parallelism.html#test-parallelism)는 공유 상태를 바꾸지 않는 테스트에만 쓰고 콜백의 `{ expect }`로 단언합니다(전역 모킹·가짜 시계 사례 제외).
-- 검증 경계·소유자·수명이 같은 준비만 묶고, 실패 입력 보정이나 숨은 재시도를 추가하지 않습니다.
-  - 한 파일 전용 준비 → 해당 테스트 파일 / 같은 소유 영역 공통 → `<domain>/testing/` / 독립 자식 프로그램 → 가까운 `fixtures/<프로그램>/`
+- 검증 경계·소유자·수명이 같은 준비만 묶고, 실패 입력 보정·숨은 단언·숨은 재시도를 추가하지 않습니다.
+  - 한 파일 전용 준비 → 해당 테스트 파일 / 같은 소유 영역 공통 → `<domain>/testing/<helper>.ts`(책임당 단일 파일, 한 파일 몰아넣기 금지) / 독립 자식 프로그램 → 가까운 `fixtures/<프로그램>/`
+  - **도구 네이티브 호환 2층 설계**: 핵심 도우미는 순수 데이터 팩토리나 표준 `AsyncDisposable`(`await using`)로 도구 비종속 구현하고, 반복되는 격리 자원은 **Vitest `test.extend(...)`**(또는 Playwright `base.extend(...)`) fixture로 감싸 `let` + `beforeEach` 전역 상태 없이 재사용합니다([Fixture 조합 예제](references/integration-tests.md#vitest-testextend-fixture와-asyncdisposable-조합)).
 
 ### 단언 선택
 

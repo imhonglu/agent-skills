@@ -74,8 +74,9 @@ HTTP 응답을 검증하거나 병렬 파일 I/O의 실패를 처리할 때는 [
 
 ## TSDoc
 
-주석은 해당 선언 바로 위에 둡니다. 선택 속성이나 매개변수에 기본값이 있으면 설명에 `(기본: ...)`, `(기본값 ...)`처럼 덧붙이지 않고 반드시 `@defaultValue` 블록 태그로 적습니다.
-공개 API와 공유 도우미에 쓰는 블록 태그(`@defaultValue`, `@returns`, `@throws`, `@example`)와 인라인 태그 `{@link}`의 상세 문법은 [TSDoc 문법](references/tsdoc.md)에서 확인합니다.
+주석은 해당 선언 바로 위에 둡니다. JSDoc 표기(`{type}`, `[opt=val]`, `@return`, `@default`, `@template`)를 피하고 `@param name - 설명`, `@typeParam T - 설명`, `@returns`를 씁니다.
+클래스·인터페이스의 선택 속성이나 필드의 기본값은 설명에 `(기본: ...)`처럼 덧붙이지 않고 `@defaultValue` 블록 태그로 적습니다. 함수 선언이나 매개변수에는 이 태그를 쓰지 않습니다.
+태그 종류와 순서, `@throws`와 `@example`, `{@link}`와 `{@inheritDoc}`, 릴리스·수정자 태그와 이스케이프 규칙은 [TSDoc 문법](references/tsdoc.md)에서 확인합니다.
 
 ## 검증과 보고
 

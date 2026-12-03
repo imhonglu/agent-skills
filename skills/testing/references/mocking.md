@@ -6,6 +6,7 @@
 - [응답 완료 순서 제어](#응답-완료-순서-제어)
 - [import한 외부 모듈 대체](#import한-외부-모듈-대체)
 - [공유 모킹의 등록과 초기화](#공유-모킹의-등록과-초기화)
+  - [clearMocks 기본값과 병렬 실행 주의](#clearmocks-기본값과-병렬-실행-주의)
 - [시간 경계와 복구](#시간-경계와-복구)
 - [변경한 항목 복구](#변경한-항목-복구)
 - [참고 문서](#참고-문서)
@@ -212,6 +213,15 @@ describe("loadWelcomeMessage", () => {
 
 [Vitest 모킹의 변환·캐시 제약](https://vitest.dev/api/vi.html#vi-mock)
 
+### clearMocks 기본값과 병렬 실행 주의
+
+Vitest 5부터 `clearMocks: true`가 기본 활성화되어 새 테스트가 시작될 때마다 전역 `vi.clearAllMocks()`가 실행됩니다. 따라서 `describe.concurrent`나 `it.concurrent` 안의 비동기 테스트에서 `vi.fn()`의 호출 기록(`mock.calls`)을 검증하면, 동시에 시작된 형제 테스트가 실행 도중 호출 기록을 초기화할 수 있습니다.
+
+- `concurrent` 비동기 테스트에서 호출 인자나 횟수를 기록해야 하면 테스트 내부에 로컬 클로저와 배열을 만들어 수집합니다.
+- `vi.spyOn`, `vi.stubEnv`, 모듈 모킹, 가짜 시계처럼 전역 상태를 바꾸는 사례는 `it.sequential`이나 별도 순차 `describe` 블록으로 격리합니다.
+
+[Vitest `clearMocks` 옵션](https://vitest.dev/config/clearmocks)
+
 ## 시간 경계와 복구
 
 현재 시각에 따른 분기는 가짜 시계로 경계 직전·경계·직후를 지정해 검증하고, 사례가 끝나면 실제 시계로 복구합니다. 아래 계약은 밀리초 단위이며 만료 시각을 포함합니다.
@@ -257,7 +267,7 @@ it.each([
 ```
 
 `vi.setSystemTime`은 시각만 바꿉니다. 타이머 콜백까지 실행하려면 [`await vi.advanceTimersByTimeAsync(ms)`](https://vitest.dev/api/vi.html#vi-advancetimersbytimeasync)로 진행합니다.
-가짜 시계와 전역 모킹을 바꾸는 사례는 순차 실행합니다. 테스트별로 독립된 함수 모킹만 쓰는 사례는 공유 상태가 없을 때 `concurrent`를 선택하고, 그 콜백의 `{ expect }`로 단언합니다.
+가짜 시계와 전역 모킹을 바꾸는 사례는 순차 실행합니다. 공유 상태가 없는 비동기 사례만 `concurrent`로 실행하고 그 콜백의 `{ expect }`로 단언하며, 호출 기록이 필요하면 위 [clearMocks 기본값과 병렬 실행 주의](#clearmocks-기본값과-병렬-실행-주의)에 따라 로컬 클로저로 수집합니다.
 
 ## 변경한 항목 복구
 

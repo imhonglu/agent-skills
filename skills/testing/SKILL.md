@@ -37,7 +37,8 @@ description: 코드와 API, UI의 검증 계약을 정하고 테스트를 설계
 - 난수에 의존하는 실패는 시드로 재현하고, 시각에 따라 결과가 바뀌면 시계를 고정합니다.
 - 가변 입력과 임시 자원은 각 사례가 소유합니다. 파일이나 포트는 획득 직후 정리를 등록하고, Git 작업은 사례 전용 임시 저장소에서 실행합니다.
 - 한 사례 안에서 사용을 마치는 Disposable 자원은 `using` 또는 `await using`으로 정리합니다. [실제 파일 예제](references/integration-tests.md#실제-파일에-저장한-메모-다시-읽기)
-- 공유 상태를 바꾸지 않는 사례만 `concurrent`로 실행하고 콜백의 `{ expect }`로 단언합니다. 전역 모킹이나 가짜 시계를 바꾸는 사례는 순차 실행합니다. [Vitest 병렬 실행](https://vitest.dev/guide/parallelism.html#test-parallelism)
+- 공유 상태를 바꾸지 않는 사례만 `concurrent`로 실행하고 콜백의 `{ expect }`로 단언합니다. 전역 모킹이나 가짜 시계를 바꾸는 사례는 순차 실행하며, Vitest 5 기본 `clearMocks: true` 환경에서 병렬 비동기 `vi.fn()` 호출 기록이 초기화되지 않도록 주의합니다. [모킹과 병렬 실행](references/mocking.md#clearmocks-기본값과-병렬-실행-주의)
+- 테스트 실행 속도를 개선할 때는 `vitest doctor`와 단계별 소요 시간(`transform`, `import`, `tests`, `worker`)을 먼저 계측해 병목(긴 대기, 반복 서브프로세스, 순차 I/O)부터 줄입니다. `pool`이나 `isolate` 변경은 유의미한 실측 이득과 `--sequence.shuffle.files` 통과가 확인될 때만 적용합니다. [실행 성능 최적화](references/integration-tests.md#실행-성능-최적화와-서브프로세스-검증)
 
 ### 도우미와 픽스처
 
@@ -52,7 +53,7 @@ description: 코드와 API, UI의 검증 계약을 정하고 테스트를 설계
 반복 준비는 두 층으로 나눕니다.
 
 1. 핵심 도우미는 테스트 도구에 의존하지 않게 만듭니다. 입력 데이터는 순수 팩토리로 만들고, 정리가 필요한 비동기 자원은 `AsyncDisposable`로 반환합니다.
-2. 여러 사례가 같은 종류의 자원을 쓰면 Vitest 5 Builder의 `test.extend`로 감쌉니다. 사례마다 자원을 만들고 `onTestFinished`에 정리를 등록합니다. Playwright에서는 `base.extend`를 사용합니다. [픽스처 조합 예제](references/integration-tests.md#vitest-testextend-픽스처와-asyncdisposable-조합)
+2. 여러 사례가 같은 종류의 자원을 쓰면 Vitest 5 Builder의 `test.extend`로 감쌉니다. 사례마다 자원을 만들고 `onTestFinished`나 `onCleanup`에 정리를 등록하며, 초기화 비용이 큰 불변 템플릿은 `scope: "file" | "worker"`로 1회만 생성해 사례별로 복사 격리합니다. Playwright에서는 `base.extend`를 사용합니다. [픽스처 조합 예제](references/integration-tests.md#vitest-testextend-픽스처와-asyncdisposable-조합)
 
 기존 스위트에서 준비 훅을 유지해야 하면 자원을 마지막으로 쓰는 시점에 맞춰 정리합니다. [수명과 훅 선택](references/integration-tests.md#수명과-훅-선택)
 

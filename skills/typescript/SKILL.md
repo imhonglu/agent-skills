@@ -1,6 +1,6 @@
 ---
 name: typescript
-description: TypeScript의 타입 추론과 타입 안전성을 유지하며 TS/TSX 코드를 구현하거나 리팩터링합니다. 타입 오류 수정, interface와 type 선택, 모듈 export 문법과 패키지 exports 설정에 사용합니다. using과 await using을 활용한 비동기 수명 관리, TSDoc 작성, tsconfig.json과 TS 패키지 빌드 구성도 다룹니다. 도메인 경계나 언어 무관 디렉터리 배치 설계(code-architecture)만 요청하거나 테스트 시나리오나 단언 작성(testing)만 요청하면 제외합니다.
+description: TypeScript의 타입 추론과 타입 안전성을 유지하며 TS/TSX 코드를 구현하거나 리팩터링합니다. 타입 오류 수정, interface와 type 선택, 모듈 export 문법과 패키지 exports 설정에 사용합니다. using과 await using을 활용한 비동기 수명 관리, TSDoc(@defaultValue·@returns·@throws)과 공개 API 계약 작성, tsconfig.json과 TS 패키지 빌드 구성도 다룹니다. 도메인 경계나 언어 무관 디렉터리 배치 설계(code-architecture)만 요청하거나 테스트 시나리오나 단언 작성(testing)만 요청하면 제외합니다.
 ---
 
 # TypeScript 설계·구현
@@ -74,7 +74,8 @@ HTTP 응답을 검증하거나 병렬 파일 I/O의 실패를 처리할 때는 [
 
 ## TSDoc
 
-공개 API와 공유 도우미의 계약을 작성하거나 수정할 때는 [TSDoc 문법](references/tsdoc.md)을 확인합니다. 주석은 해당 선언 바로 위에 둡니다.
+주석은 해당 선언 바로 위에 둡니다. 선택 속성이나 매개변수에 기본값이 있으면 설명에 `(기본: ...)`, `(기본값 ...)`처럼 덧붙이지 않고 반드시 `@defaultValue` 블록 태그로 적습니다.
+공개 API와 공유 도우미에 쓰는 블록 태그(`@defaultValue`, `@returns`, `@throws`, `@example`)와 인라인 태그 `{@link}`의 상세 문법은 [TSDoc 문법](references/tsdoc.md)에서 확인합니다.
 
 ## 검증과 보고
 

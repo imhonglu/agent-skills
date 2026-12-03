@@ -4,7 +4,7 @@
 
 원본의 속성 이름·타입 변경을 그대로 따라야 하는 계약은 `Pick`·`Omit`으로 파생합니다. 별도로 버전 관리하거나 필드 의미가 다른 계약은 속성 모양이 같아도 따로 선언합니다.
 
-````ts
+```ts
 // products/types/product.ts
 
 /**
@@ -22,7 +22,7 @@ export interface Product {
 export type ProductSummary = Pick<Product, "id" | "name">;
 
 export type CreateProductInput = Omit<Product, "id">;
-````
+```
 
 ````ts
 // products/to-product-summary.ts

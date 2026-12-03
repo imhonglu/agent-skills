@@ -1,4 +1,4 @@
-# main 브랜치 푸시와 풀 리퀘스트에서 mise 잠금 도구(Node 26·pnpm 12)로 타입 검사·스킬 메타데이터·CLI 탐색을 검증합니다.
+# main 브랜치 푸시·풀 리퀘스트·수동 실행 시 공통 설치·검사 명령을 실행합니다.
 #
 # 참고: https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax
 name: ci
@@ -7,30 +7,33 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
-# 저장소 기본 권한과 관계없이 소스 읽기 권한만 요청합니다.
+# 저장소·조직의 기본 권한과 관계없이 소스 읽기 권한만 요청합니다.
 permissions:
   contents: read
 
 jobs:
-  validate:
+  check:
     runs-on: ubuntu-latest
+
+    # CI에서는 전체 검사를 실행하므로 로컬 Git 훅 설치를 생략합니다.
+    # 참고: https://typicode.github.io/husky/how-to.html#ci-server-and-docker
+    env:
+      HUSKY: "0"
+
+    # 개발 도구·의존성을 설치한 뒤 검사합니다.
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: jdx/mise-action@v4
 
         # CI 플랫폼의 잠금 정보에 설치 URL이 없으면 설치를 실패시킵니다.
         # 참고: https://mise.jdx.dev/dev-tools/mise-lock.html#strict-lockfile-mode
         env:
           MISE_LOCKED: "1"
-      - run: pnpm install --frozen-lockfile
-      - name: Typecheck and validate skills
-        run: pnpm check
-      - name: Verify skills CLI discovery
-        run: |
-          output="$(npx -y skills add . --list)"
-          echo "$output"
-          for skill in skills/*/; do
-            name="$(basename "$skill")"
-            echo "$output" | grep -qF "$name" || { echo "Missing discovered skill: $name"; exit 1; }
-          done
+      - run: mise run setup
+
+      # 설치가 추적 파일을 바꾸면 잠금 파일이 원본과 맞지 않으므로 실패시킵니다.
+      # 참고: https://git-scm.com/docs/git-diff#Documentation/git-diff.txt---exit-code
+      - run: git diff --exit-code
+      - run: pnpm check

@@ -1,0 +1,30 @@
+// 숨김 파일과 스킬 문서를 포함해 철자를 검사합니다.
+//
+// 참고: https://cspell.org/docs/Configuration/properties
+{
+  "$schema": "https://raw.githubusercontent.com/streetsidesoftware/cspell/main/cspell.schema.json",
+
+  // 기본으로 비활성화된 Git 제외 규칙 반영과 숨김 파일 검색을 활성화합니다.
+  "useGitignore": true,
+  "enableGlobDot": true,
+
+  // Git 메타데이터와 잠금 파일은 검사 대상에서 제외합니다.
+  "ignorePaths": [".git", "pnpm-lock.yaml"],
+
+  // 확장자 없는 LICENSE에도 npm 사전을 적용해 오탐을 피합니다.
+  "dictionaries": ["npm"],
+
+  // 개발 도구의 고유 이름·식별자 중 사전에 없는 단어만 허용합니다.
+  "words": [
+    "collab",
+    "frontmatter",
+    "glab",
+    "imhonglu",
+    "lintignore",
+    "llms",
+    "oneline",
+    "tsgolint",
+    "typescriptteam",
+    "unstub",
+  ],
+}

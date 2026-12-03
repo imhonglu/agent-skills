@@ -1,0 +1,21 @@
+// 미사용 파일·의존성·내보내기를 검사합니다.
+//
+// 참고: https://knip.dev/reference/configuration
+{
+  "$schema": "./node_modules/knip/schema-jsonc.json",
+
+  // @lintignore 태그가 붙은 내보내기는 보고에서 제외합니다.
+  //
+  // 참고: https://knip.dev/reference/jsdoc-tsdoc-tags
+  "tags": ["-lintignore"],
+
+  // 독립 CLI로 배포되는 스킬 스크립트를 진입점으로 선언합니다.
+  //
+  // 참고: https://knip.dev/overview/configuration#entry-files
+  "entry": ["skills/*/scripts/*.ts"],
+
+  // E2E 테스트가 skills CLI 바이너리를 하위 프로세스로 직접 실행하므로 정적 import가 없습니다.
+  //
+  // 참고: https://knip.dev/reference/configuration#ignoredependencies
+  "ignoreDependencies": ["skills"],
+}

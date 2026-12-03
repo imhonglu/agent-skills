@@ -22,12 +22,11 @@ packages/example/
   "name": "@example/sample",
   "version": "0.0.0",
   "private": true,
-  "type": "module",
-  "scripts": {
-    "typecheck": "tsc"
-  }
+  "type": "module"
 }
 ```
+
+루트 검사가 `oxlint --type-check`로 타입 진단을 통합 실행하면 패키지별 중복 `typecheck` 스크립트는 두지 않고, `tsconfig.json`으로 컴파일러 옵션과 포함 범위만 선언합니다.
 
 `tsconfig.json`
 

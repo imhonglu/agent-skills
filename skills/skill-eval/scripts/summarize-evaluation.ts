@@ -253,7 +253,7 @@ function main(argv: readonly string[]): number {
   const manifestArg = argv[0];
 
   if (manifestArg === undefined || manifestArg === "-h" || manifestArg === "--help") {
-    const usageText = "Usage: node scripts/summarize-evaluation.mts <manifest.json>\n";
+    const usageText = "Usage: node scripts/summarize-evaluation.ts <manifest.json>\n";
 
     if (manifestArg === undefined) {
       process.stderr.write(usageText);

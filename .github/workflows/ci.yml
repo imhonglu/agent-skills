@@ -1,0 +1,25 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate skill metadata and links
+        run: node scripts/validate-skills.mjs
+      - name: Verify skills CLI discovery
+        run: |
+          output="$(npx -y skills add . --list)"
+          echo "$output"
+          for skill in skills/*/; do
+            name="$(basename "$skill")"
+            echo "$output" | grep -qF "$name" || { echo "Missing discovered skill: $name"; exit 1; }
+          done

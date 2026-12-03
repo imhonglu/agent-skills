@@ -153,30 +153,33 @@ export * from "./files/combine-files.ts";
 
 ## 실행 명령
 
-TypeScript 직접 실행을 지원하는 Node.js 환경의 CLI 예제입니다. Node.js가 변환하지 않는 문법과 `tsconfig` 경로 별칭은 사용하지 않습니다. 빌드가 필요한 패키지는 아래 명령 대신 해당 패키지의 JavaScript 산출물을 실행합니다.
+CLI 패키지의 `package.json`에서 `bin`을 실행 명령의 단일 정본으로 삼습니다. 같은 진입점을 `scripts.start`에 중복 등록하지 않습니다. 아래는 Node.js가 TypeScript 소스를 직접 실행하는 워크스페이스 패키지의 예입니다.
 
 ```json
 {
-  "scripts": {
-    "start": "node src/main.ts"
+  "name": "@example/cli",
+  "bin": {
+    "example-cli": "./src/main.ts"
   }
 }
 ```
 
-```text
-packages/cli/src/
-├── main.ts             # 인수, 신호, 출력, 종료 코드 연결
-└── run-cli.ts          # 명령 처리
-```
+`src/main.ts`의 첫 줄에 `#!/usr/bin/env node`를 쓰고 패키지 디렉터리에서 `chmod +x src/main.ts`로 실행 권한을 줍니다. 빌드해서 배포할 때는 `bin`이 같은 shebang과 실행 권한을 갖춘 JavaScript 산출물을 가리키게 합니다.
 
-배럴은 `main.ts`를 가져오거나 재수출하지 않습니다.
-테스트용 자식 프로그램을 두면 `fixtures/<프로그램>/main.ts`도 진입점 검색 규칙에 포함합니다.
-미사용 코드 분석 도구에 공개 경로와 실행 진입점을 등록합니다. 동적으로 로드하거나 특정 조건에서만 쓰는 경로도 포함합니다. 실제 경로 해석은 런타임에서 따로 확인합니다.
-
-아래는 `@example/cli`의 `start --help`가 부수 효과 없이 도움말을 출력하는 경우입니다. 도움말·종료 코드 0은 명령 연결만 확인합니다. 실제 처리·배포 자산은 별도로 검증합니다.
+워크스페이스 루트의 `devDependencies`에 `"@example/cli": "workspace:*"`를 추가하고 의존성을 설치한 뒤 루트에서 실행합니다.
 
 ```sh
-pnpm --filter @example/cli run start --help
+pnpm example-cli --help
 ```
 
-`pnpm --filter`의 스크립트는 패키지 디렉터리에서 실행되므로 파일 인수도 해당 작업 디렉터리를 기준으로 해석합니다.
+이 명령은 호출자의 현재 작업 디렉터리(`cwd`)를 유지하므로 상대 경로로 넘긴 파일은 루트를 기준으로 찾습니다. `pnpm --filter`로 패키지 스크립트를 실행하면 `cwd`가 패키지 디렉터리로 바뀝니다. [pnpm의 의존 패키지 명령 실행](https://pnpm.io/cli/exec)
+
+`src/main.ts`는 인수 전달, 표준 스트림 출력, `process.exitCode` 설정만 맡습니다. 공개 배럴(`src/index.ts`)에서는 이 파일을 제외합니다.
+인수 파싱은 `parse-*-args.ts`의 순수 함수로 분리합니다. 첫 인수가 `--`이면 하나만 제거해 `pnpm example-cli -- --flag`를 `example-cli --flag`와 같게 해석합니다. 뒤에 나오는 구분자는 보존합니다.
+명령 실행은 `run-*-cli.ts`에 두고 파일 접근이나 로그 출력에 필요한 함수를 주입합니다. 단위 테스트에서는 자식 프로세스를 띄우지 않고 파서와 실행 함수를 직접 호출합니다.
+
+- `stdout`에는 `--json`의 결과 데이터나 보고서처럼 파이프로 전달할 최종 출력만 씁니다.
+- `stderr`에는 실시간 진행 로그와 오류 메시지를 씁니다. `--quiet`로 진행 로그만 끌 수 있게 합니다.
+- 종료 코드는 성공이면 `0`, 런타임 오류나 검증 실패면 `1`, CLI 인자나 사용법 오류면 `2`로 정합니다.
+
+Knip 같은 미사용 코드 분석 도구가 `package.json`의 `bin`과 `exports`를 진입점으로 인식하는지 확인합니다. 동적으로 로드하는 모듈과 테스트용 자식 프로그램(`fixtures/<프로그램>/main.ts`)도 확인하고, 누락된 경로를 분석 도구의 진입점 설정에 추가합니다.

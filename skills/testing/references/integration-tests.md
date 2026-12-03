@@ -5,11 +5,15 @@
 - [실제 파일에 저장한 메모 다시 읽기](#실제-파일에-저장한-메모-다시-읽기)
 - [수명과 훅 선택](#수명과-훅-선택)
   - [Vitest 픽스처와 AsyncDisposable 조합](#vitest-testextend-픽스처와-asyncdisposable-조합)
+  - [파일·워커 스코프 픽스처와 템플릿 복사](#파일워커-스코프-픽스처와-템플릿-복사)
   - [기존 스위트의 준비 훅](#기존-스위트의-준비-훅)
   - [정리 순서와 완료](#정리-순서와-완료)
 - [다른 자원에 적용](#다른-자원에-적용)
   - [DB](#db)
   - [HTTP 서버](#http-서버)
+- [실행 성능 최적화와 서브프로세스 검증](#실행-성능-최적화와-서브프로세스-검증)
+  - [병목 계측과 pool·isolate 선택](#병목-계측과-poolisolate-선택)
+  - [실제 서브프로세스·시그널 타임아웃 검증](#실제-서브프로세스시그널-타임아웃-검증)
 - [실제 환경과 배포물](#실제-환경과-배포물)
 
 파일이나 DB에 저장한 값은 실제로 다시 읽고, HTTP 계약은 서버에 요청해 확인합니다. 검증 범위 밖의 원격 의존성만 실패 재현이나 상태 격리에 필요한 만큼 대체합니다.
@@ -84,6 +88,8 @@ it.concurrent.for([
 
 자원을 한 번 쓰면 본문에서 정리하고, 여러 사례에서 같은 준비를 반복하면 사례별 픽스처로 분리합니다. 입력과 단언은 각 테스트에 남깁니다.
 
+`fixtures/` 하위의 정적 입력과 보조 파일은 테스트·평가 스위트 자동 탐색에서 제외하고, 재귀 탐색으로 찾은 스위트는 탐색 루트 기준 상대 경로로 정렬해 실행 순서를 일정하게 유지합니다.
+
 | 사용 조건                                                         | 기본 선택                                                                          |
 | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
 | 본문에서 사용을 마치는 자원                                       | `Disposable`은 `using`, `AsyncDisposable`은 `await using`                          |
@@ -141,6 +147,40 @@ noteTest.concurrent("앞뒤 공백을 제거해 저장한다", async ({ noteDir,
 ```
 
 [Vitest Test Context와 `test.extend`](https://vitest.dev/guide/test-context#extend-test-context)
+
+### 파일·워커 스코프 픽스처와 템플릿 복사
+
+사례 스코프에서는 컨텍스트의 `onTestFinished`나 픽스처 콜백의 두 번째 인자 `{ onCleanup }`으로 정리를 등록할 수 있습니다. `scope: "file"`이나 `scope: "worker"`에서는 해당 파일이나 워커의 수명이 끝날 때 정리하도록 `{ onCleanup }`을 사용합니다.
+
+Git 저장소 초기화나 DB 시드처럼 준비 비용이 큰 불변 자원은 `scope: "file"`로 파일당 한 번만 만들고, 각 사례는 `fs.cp` 등으로 독립 사본을 받아 `describe.concurrent`와 로컬 `{ expect }`로 병렬 실행합니다.
+
+```ts
+// repo/testing/repo-test.ts
+import { cp, mkdtempDisposable } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+import { test } from "vitest";
+
+import { createTemplateRepo } from "./create-template-repo.ts";
+
+export const repoTest = test
+  .extend("templatePath", { scope: "file" }, async ({}, { onCleanup }) => {
+    const template = await createTemplateRepo();
+    onCleanup(() => template[Symbol.asyncDispose]());
+
+    return template.path;
+  })
+  .extend("repoPath", async ({ templatePath }, { onCleanup }) => {
+    const dir = await mkdtempDisposable(join(tmpdir(), "repo-case-"));
+    onCleanup(() => dir[Symbol.asyncDispose]());
+    await cp(templatePath, dir.path, { recursive: true });
+
+    return dir.path;
+  });
+```
+
+`scope: "worker"`는 같은 워커 프로세스의 여러 파일이 공유하지만 `isolate: false` 환경에서만 파일 간 재사용 효과가 나며, VM 풀에서는 파일 스코프와 유사하게 동작합니다. [Vitest 테스트 컨텍스트와 스코프](https://vitest.dev/guide/test-context)
 
 ### 기존 스위트의 준비 훅
 
@@ -218,6 +258,28 @@ it.each(["첫 메모", "다음 메모"])("파일에 저장한 %s를 다시 읽�
 
 임의 포트로 시작하고 종료 훅을 등록합니다. 계약에 따른 상태 코드·응답을 검증하고, 저장 동작을 다루면 저장 결과도 확인합니다.
 서버 준비·요청 완료 Promise를 직접 기다립니다. 별도 작업의 상태만 조회할 수 있으면 조회만 하는 `expect.poll`로 완료 조건을 기다리고, 그 안에서 생성 요청을 반복하지 않습니다.
+
+## 실행 성능 최적화와 서브프로세스 검증
+
+### 병목 계측과 pool·isolate 선택
+
+러너 설정을 바꾸기 전에 실행 단계별 소요 시간(`transform`, `import`, `tests`, `worker`)과 `vitest doctor`로 병목을 먼저 계측합니다. 대부분은 러너 오버헤드보다 테스트 본문의 긴 대기, 반복 서브프로세스 생성, 순차 I/O를 줄일 때 가장 크게 단축됩니다.
+
+| 선택 항목           | 트레이드오프와 적용 기준                                                                                                                                       |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pool: "forks"`     | 기본값. 자식 프로세스, 시그널, 작업 디렉터리 변경, 네이티브 애드온 환경에서 안전함                                                                             |
+| `pool: "threads"`   | 순수 Node JS 계산 위주에서 유리하나 자식 프로세스 생성과 시그널 경합에 취약할 수 있음                                                                          |
+| `pool: "vmThreads"` | 브라우저/DOM 환경 초기화 비용을 줄이는 용도이며 순수 Node 스위트에서는 이득이 작음                                                                             |
+| `isolate: false`    | 모듈 전역 상태와 환경 변수가 완전히 격리되고 `--sequence.shuffle.files`를 반복 통과하며 실측 이득이 클 때만 채택. 이득이 미미하면 기본값(`isolate: true`) 유지 |
+
+[Vitest 성능 개선 가이드](https://vitest.dev/guide/improving-performance)
+
+### 실제 서브프로세스·시그널 타임아웃 검증
+
+실제 자식 프로세스의 시그널(`SIGTERM` 후 `SIGKILL` 승격)이나 스트리밍 유휴 타임아웃은 `vi.useFakeTimers()`로 대체하지 않습니다. 부모 프로세스의 가짜 시계는 자식 프로세스에 전달되지 않으며 프로세스 기동 지연과 경합합니다.
+
+- 종료 유예 시간(`killGraceMs` 등)처럼 운영에서도 의미 있는 타이밍 옵션은 주입 가능하게 설계하고 기본값은 TSDoc으로 명시합니다.
+- 테스트 타이머는 CI의 프로세스 기동 지터를 견딜 수 있는 비례 간격(예: 유휴 250ms, 유예 180ms)으로 설정하고 `describe.concurrent`와 로컬 `{ expect }`로 병렬 실행해 검증 계약을 유지하면서 전체 대기 시간을 줄입니다.
 
 ## 실제 환경과 배포물
 

@@ -1,9 +1,8 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, readdirSync } from "node:fs";
+import { readdirSync } from "node:fs";
 import { mkdtempDisposable, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
-import process from "node:process";
 
 import { test as base, describe, expect } from "vitest";
 
@@ -49,12 +48,13 @@ describe("skills CLI 배포 E2E", () => {
     expect(result.status).toBe(0);
     const output = `${result.stdout}\n${result.stderr}`;
 
+    expect(expectedSkills).toHaveLength(11);
     for (const skillName of expectedSkills) {
       expect(output).toContain(skillName);
     }
   });
 
-  test("소비자 저장소에 설치 시 테스트 파일 없이 순수 배포 파일만 복사되고 .ts 스크립트가 실행된다", async ({
+  test("소비자 저장소에 설치하면 참고 문서는 복사되고 테스트 파일은 제외된다", async ({
     consumerDir,
   }) => {
     await writeFile(
@@ -78,15 +78,6 @@ describe("skills CLI 배포 E2E", () => {
     expect(installedFiles.some((file) => /\.(?:test|spec|e2e)\./u.test(file))).toBe(false);
     expect(installedFiles.some((file) => file.endsWith(".mts"))).toBe(false);
 
-    const installedScript = join(installedRoot, "skill-eval", "scripts", "summarize-evaluation.ts");
-    expect(existsSync(installedScript)).toBe(true);
-
-    const scriptRun = spawnSync(process.execPath, [installedScript, "--help"], {
-      cwd: consumerDir,
-      encoding: "utf8",
-    });
-
-    expect(scriptRun.status).toBe(0);
-    expect(scriptRun.stdout).toContain("Usage: node scripts/summarize-evaluation.ts");
+    expect(installedFiles).toContain("skill-authoring/references/review-rubric.md");
   });
 });

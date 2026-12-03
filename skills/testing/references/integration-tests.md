@@ -4,7 +4,7 @@
 
 - [실제 파일에 저장한 메모 다시 읽기](#실제-파일에-저장한-메모-다시-읽기)
 - [수명과 훅 선택](#수명과-훅-선택)
-  - [Vitest fixture와 AsyncDisposable 조합](#vitest-testextend-fixture와-asyncdisposable-조합)
+  - [Vitest 픽스처와 AsyncDisposable 조합](#vitest-testextend-픽스처와-asyncdisposable-조합)
   - [기존 스위트의 준비 훅](#기존-스위트의-준비-훅)
   - [정리 순서와 완료](#정리-순서와-완료)
 - [다른 자원에 적용](#다른-자원에-적용)
@@ -82,7 +82,7 @@ it.concurrent.for([
 
 ## 수명과 훅 선택
 
-자원을 한 번 쓰면 본문에서 정리하고, 여러 사례에서 같은 준비를 반복하면 사례별 fixture로 분리합니다. 입력과 단언은 각 테스트에 남깁니다.
+자원을 한 번 쓰면 본문에서 정리하고, 여러 사례에서 같은 준비를 반복하면 사례별 픽스처로 분리합니다. 입력과 단언은 각 테스트에 남깁니다.
 
 | 사용 조건                                                         | 기본 선택                                                                          |
 | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
@@ -93,10 +93,10 @@ it.concurrent.for([
 | 모든 사례에 필요한 상태 복구                                      | `afterEach`                                                                        |
 | 모든 사례가 같은 인스턴스를 써야 하고 데이터는 사례별로 격리 가능 | `beforeAll`에서 인스턴스를 만들고 반환한 정리 함수나 `afterAll`에서 해제           |
 
-### Vitest `test.extend` Fixture와 `AsyncDisposable` 조합
+### Vitest `test.extend` 픽스처와 `AsyncDisposable` 조합
 
 첫 층은 임시 디렉터리를 만들고 정리하는 도메인 도우미입니다. `<domain>/testing/<helper>.ts`에 두면 단일 테스트에서도 `await using`으로 쓸 수 있습니다.
-두 번째 층은 도우미를 감싼 Vitest 5 Builder fixture입니다. 테스트마다 새 디렉터리를 만들고 획득 직후 정리를 등록하므로, 병렬로 실행해도 서로의 파일에 접근하지 않습니다.
+두 번째 층은 도우미를 감싼 Vitest 5 Builder 픽스처입니다. 테스트마다 새 디렉터리를 만들고 획득 직후 정리를 등록하므로, 병렬로 실행해도 서로의 파일에 접근하지 않습니다.
 
 ```ts
 // notes/testing/create-note-dir.ts — 도구 비종속 표준 AsyncDisposable 도우미
@@ -110,7 +110,7 @@ export async function createNoteDir(): Promise<{ readonly path: string } & Async
 ```
 
 ```ts
-// notes/testing/note-test.ts — Vitest 네이티브 fixture 어댑터 (Builder 문법, 자동 타입 추론)
+// notes/testing/note-test.ts — Vitest 네이티브 픽스처 어댑터 (Builder 문법, 자동 타입 추론)
 import { test } from "vitest";
 
 import { createNoteDir } from "./create-note-dir.ts";
@@ -144,7 +144,7 @@ noteTest.concurrent("앞뒤 공백을 제거해 저장한다", async ({ noteDir,
 
 ### 기존 스위트의 준비 훅
 
-기존 스위트의 `beforeEach`를 유지해야 하거나 Builder를 쓸 수 없는 레거시 환경에서 선택하는 대안입니다.
+기존 스위트의 `beforeEach`를 유지해야 하거나 Builder를 쓸 수 없는 구버전 환경에서 선택하는 대안입니다.
 아래 예제는 `let directoryPath`를 공유하므로 순차 실행합니다. 훅 안에서 `await using`을 쓰면 본문 실행 전에 자원이 정리됩니다. 본문까지 유지하려면 획득 직후 `onTestFinished`에 정리를 등록합니다.
 
 ```ts

@@ -4,9 +4,9 @@
 
 ## 입력 파일
 
-- `evaluation.json`에 실행별 고유 `id`, 비교 버전(`variant`), 과제(`case`), 실행 폴더(`path`)를 기록합니다. 상대 경로의 기준은 이 파일이 있는 디렉터리입니다.
-- 각 실행 폴더의 `events.jsonl`에는 Codex CLI의 JSON 이벤트를 한 줄에 하나씩 보존합니다.
-- 같은 폴더의 `result.json`에는 경과 시간(초), 종료 코드(정수 또는 `null`), 시간 초과 여부를 기록합니다. 정상 종료 예시는 `{"elapsed_seconds": 12.5, "exit_code": 0, "timeout": false}`입니다.
+- `evaluation.json`에 실행별 고유 `id`, 비교 버전(`variant`), 과제(`case`), 실행 디렉터리(`path`)를 기록합니다. 상대 경로의 기준은 이 파일이 있는 디렉터리입니다.
+- 각 실행 디렉터리의 `events.jsonl`에는 Codex CLI의 JSON 이벤트를 한 줄에 하나씩 보존합니다.
+- 같은 디렉터리의 `result.json`에는 경과 시간(초), 종료 코드(정수 또는 `null`), 시간 초과 여부를 기록합니다. 정상 종료 예시는 `{"elapsed_seconds": 12.5, "exit_code": 0, "timeout": false}`입니다.
 
 아래 `evaluation.json`의 단가는 100만 토큰당 USD 예시 값입니다. 비용을 비교하려면 양쪽에 적용할 단가를 명시합니다.
 

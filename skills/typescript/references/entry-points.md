@@ -165,7 +165,7 @@ TypeScript 직접 실행을 지원하는 Node.js 환경의 CLI 예제입니다. 
 
 ```text
 packages/cli/src/
-├── main.ts             # 인수·신호·출력·종료 코드 연결
+├── main.ts             # 인수, 신호, 출력, 종료 코드 연결
 └── run-cli.ts          # 명령 처리
 ```
 

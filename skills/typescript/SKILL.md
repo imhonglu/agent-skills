@@ -37,7 +37,7 @@ description: TypeScript의 타입 추론과 타입 안전성을 유지하며 TS/
 ## 모듈과 패키지
 
 - named export를 기본으로 하고 도구가 요구할 때만 default export를 씁니다. 타입만 가져오거나 내보낼 때는 `import type`과 `export type`을 씁니다.
-- 도메인에는 필요에 따라 `types/`, `utils/`, `errors/`나 하위 도메인 폴더를 둡니다. 도메인에 의존하지 않는 순수 범용 함수는 `src/utils/`에 둘 수 있습니다.
+- 도메인에는 필요에 따라 `types/`, `utils/`, `errors/`나 하위 도메인 디렉터리를 둡니다. 도메인에 의존하지 않는 순수 범용 함수는 `src/utils/`에 둘 수 있습니다.
 - 공유 패키지는 [단일 배럴](references/entry-points.md#단일-배럴)을 기본으로 합니다. 루트 `src/index.ts`에서 공개할 런타임 모듈은 `export *`로, 타입만 선언한 공개 모듈은 `export type *`로 직접 재수출합니다.
 - 중간 배럴은 두지 않습니다. 내부 `utils/`와 `testing/`의 도우미, 실행 진입점은 루트 배럴에서 제외합니다.
 - 환경별 의존성 격리, 소비자용 테스트 도우미 공개, 기존 공개 하위 경로 유지가 필요하면 [분리가 필요한 배럴](references/entry-points.md#분리가-필요한-배럴)을 확인합니다.

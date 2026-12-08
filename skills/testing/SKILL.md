@@ -22,6 +22,7 @@ description: 코드와 API, UI의 검증 계약을 정하고 테스트를 설계
 | 공개 API의 타입 추론                   | 같은 사례에서 반환값을 확인하고 `expectTypeOf`로 [기대 타입](references/type-tests.md)을 단언                                                                  |
 
 유닛·통합 테스트는 구현에 인접한 `*.test.ts`에 둡니다. 타입과 속성 단언도 같은 파일에 두어 별도 접미사 없이 Vitest의 기본 탐색을 활용합니다. JSX가 있으면 `*.test.tsx`를 씁니다.
+파서, 보안 가드, 정규화 함수처럼 입력 범위가 넓은 구현과 공개 API 계약을 새로 추가할 때는 대표 예제와 같은 인접 `*.test.ts`에 두 검증을 함께 둡니다. `fast-check`의 `fc.assert`로 불변식을 확인하고 `expectTypeOf`로 공개 API의 반환 타입과 유니온 타입을 확인합니다.
 
 ## 사례 작성
 

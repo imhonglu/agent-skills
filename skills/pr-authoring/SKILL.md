@@ -1,6 +1,6 @@
 ---
 name: pr-authoring
-description: GitHub PR과 GitLab MR의 제목과 본문을 작성하거나 갱신합니다. PR 초안 작성, 리뷰 설명 정리, pull_request_template.md의 필수 항목 채우기, 기존 MR 본문 갱신에 사용합니다. base–head 최종 diff와 실제 검증 결과를 근거로 배경, 한 줄 요약, 변경 사항, 검토한 대안, 테스트 계획을 작성합니다. Draft PR이나 MR을 열거나 기존 내용을 원격에 반영해 달라는 요청은 gh pr 또는 glab mr로 처리합니다. 커밋 생성, rebase, 푸시(git-commit), 일반 기술 문서 작성(docs-authoring), 코드 리뷰 자체(code-review)는 대상이 아닙니다.
+description: GitHub PR과 GitLab MR의 제목과 본문을 작성하거나 갱신합니다. PR 초안 작성, 리뷰 설명 정리, pull_request_template.md·merge_request_templates 필수 항목 채우기, MR 생성·본문 갱신에 사용합니다. base–head 최종 diff와 실제 검증 결과를 근거로 배경, 한 줄 요약, 변경 사항, 검토한 대안, 테스트 계획을 작성합니다. Draft PR이나 MR을 열거나 기존 내용을 원격에 반영해 달라는 요청은 gh pr 또는 glab mr로 처리합니다. 커밋 생성, rebase, 푸시(git-commit), 일반 기술 문서 작성(docs-authoring), 코드 리뷰 자체(code-review)는 대상이 아닙니다.
 ---
 
 # PR·MR 작성과 갱신

@@ -50,7 +50,9 @@ gh pr checks "$number" --watch
 
 ## GitLab (`glab`)
 
-생성과 갱신에서 `--description -`는 편집기를 여는 옵션입니다. 아래 예제는 heredoc의 표준 입력을 읽는 `--description-file -`를 사용합니다. [생성 옵션](https://docs.gitlab.com/cli/mr/create/) · [갱신 옵션](https://docs.gitlab.com/cli/mr/update/)
+생성과 갱신에서 `--description -`는 편집기를 여는 옵션입니다. 본문을 `--description "$(cat ...)"`처럼 명령 치환으로 전달하지 않습니다. 반드시 `--description-file -`와 단일 인용한 `<<'EOF'`로 본문을 전달합니다. [생성 옵션](https://docs.gitlab.com/cli/mr/create/) · [갱신 옵션](https://docs.gitlab.com/cli/mr/update/)
+
+생성 전에 `glab mr list --source-branch "$head" --output json`으로 같은 소스 브랜치에 이미 열린 MR이 있는지 확인합니다.
 
 ### MR 생성
 
@@ -82,4 +84,4 @@ EOF
 
 ### 반영 결과 확인
 
-생성·갱신 후 위 `glab mr view` 명령으로 저장된 제목과 본문을 확인합니다. 결과의 `web_url`과 브랜치 방향을 보고합니다. [조회 옵션](https://docs.gitlab.com/cli/mr/view/)
+생성·갱신 후 `glab mr view "$number" --output json`으로 제목, 본문, 브랜치 방향을 확인합니다. `web_url`과 브랜치 방향을 보고하고, 가능하면 `glab ci get --merge-request`로 CI 상태도 확인해 함께 보고합니다. [조회 옵션](https://docs.gitlab.com/cli/mr/view/)

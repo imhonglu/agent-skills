@@ -1,6 +1,6 @@
 ---
 name: typescript
-description: TypeScript의 타입 추론과 타입 안전성을 유지하며 TS/TSX 코드를 구현하거나 리팩터링합니다. 타입 오류 수정, interface와 type 선택, 모듈 export 문법과 패키지 exports 설정에 사용합니다. using과 await using을 활용한 비동기 수명 관리, TSDoc(@defaultValue·@returns·@throws)과 공개 API 계약 작성, tsconfig.json과 TS 패키지 빌드 구성도 다룹니다. 도메인 경계나 언어 무관 디렉터리 배치 설계(code-architecture)만 요청하거나 테스트 시나리오나 단언 작성(testing)만 요청하면 제외합니다.
+description: TypeScript의 타입 추론과 타입 안전성을 유지하며 TS/TSX 코드를 구현하거나 리팩터링합니다. 타입 오류 수정, interface와 type 선택, 모듈 export 문법과 패키지 exports 설정에 사용합니다. using과 await using을 활용한 비동기 수명 관리, TSDoc(@defaultValue·@returns·@throws)과 공개 API 계약 작성, tsconfig.json과 TS 패키지 빌드 구성도 다룹니다. 도메인 경계나 언어 무관 디렉터리 배치 설계(code-architecture), README·사용 안내 문서(docs-authoring), 테스트 시나리오나 단언 작성(testing) 중 하나만 요청하면 제외합니다.
 ---
 
 # TypeScript 설계·구현
@@ -37,10 +37,9 @@ description: TypeScript의 타입 추론과 타입 안전성을 유지하며 TS/
 ## 모듈과 패키지
 
 - named export를 기본으로 하고 도구가 요구할 때만 default export를 씁니다. 타입만 가져오거나 내보낼 때는 `import type`과 `export type`을 씁니다.
-- 실행 진입점(`main.ts`)과 루트 배럴(`src/index.ts`)을 제외한 구현 파일은 파일당 함수·클래스 export 1개를 기본으로 합니다. 도메인 정책 상수·기본값은 `constants.ts`(커지면 `constants/<주제>.ts`)에 모으되 공개·내부가 혼재하면 루트 배럴에서 공개 상수만 named export합니다. `types/` 파일에는 순수 타입 선언만 두고, API 전용 `*Options`, `*Input`, 단순 `*Result` 타입만 해당 구현 파일에 함께 둡니다.
-- 도메인에는 필요에 따라 `types/`, `utils/`, `errors/`나 하위 도메인 디렉터리를 둡니다. 도메인에 의존하지 않는 순수 범용 함수는 `src/utils/`에 둘 수 있습니다.
-- 공유 패키지는 [단일 배럴](references/entry-points.md#단일-배럴)을 기본으로 합니다. 루트 `src/index.ts`에서 공개할 런타임 모듈은 `export *`로, 타입만 선언한 공개 모듈은 `export type *`로 직접 재수출합니다.
-- 중간 배럴은 두지 않습니다. 내부 `utils/`와 `testing/`의 도우미, 실행 진입점은 루트 배럴에서 제외합니다.
+- 공개 상수와 내부 상수가 한 모듈에 있으면 루트 배럴에서 공개 상수만 named export합니다. 저장소 지침이 루트 배럴 형식을 따로 정하면 그 기준을 따릅니다.
+- 공유 패키지는 [단일 배럴](references/entry-points.md#단일-배럴)을 기본으로 합니다. 모듈의 named export를 모두 공개할 때는 루트 배럴에서 런타임 모듈을 `export *`로, 타입 전용 모듈을 `export type *`로 재수출합니다.
+- `package.json`의 `exports`에는 소비자가 import할 패키지 진입점만 선언합니다. 내부 도우미와 CLI 실행 진입점은 루트 배럴에서 재수출하지 않습니다.
 - 환경별 의존성 격리, 소비자용 테스트 도우미 공개, 기존 공개 하위 경로 유지가 필요하면 [분리가 필요한 배럴](references/entry-points.md#분리가-필요한-배럴)을 확인합니다.
 
 | 작업                                                                        | 참고할 기준                                                          |

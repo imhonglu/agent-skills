@@ -27,7 +27,7 @@ EOF
 먼저 `body`의 Markdown을 읽습니다. `headRefName`과 `baseRefName`으로 방향을 확인합니다.
 
 ```sh
-gh pr view "$number" --json number,title,body,headRefName,baseRefName,url,state,mergeable,statusCheckRollup
+gh pr view "$number" --json number,title,body,headRefName,headRefOid,isDraft,baseRefName,url,state,mergeable,statusCheckRollup
 ```
 
 같은 번호에 제목과 본문 전체를 반영합니다. [갱신 옵션](https://cli.github.com/manual/gh_pr_edit)
@@ -40,13 +40,13 @@ EOF
 
 ### 반영 결과와 체크 확인
 
-생성·갱신 후 위 `gh pr view` 명령으로 저장된 내용과 URL을 확인합니다. [조회 필드](https://cli.github.com/manual/gh_pr_view)
+생성·갱신 후 위 `gh pr view` 명령으로 저장된 내용과 URL, `isDraft`를 확인하고 `headRefOid`를 본문 근거로 쓴 SHA와 대조합니다. [조회 필드](https://cli.github.com/manual/gh_pr_view)
 
 ```sh
 gh pr checks "$number" --watch
 ```
 
-생성이나 푸시 직후 체크가 아직 등록되지 않았으면 2~3초 뒤 같은 명령으로 재조회합니다. 계속 비어 있으면 "체크 미등록"으로 보고합니다. [체크 조회 옵션](https://cli.github.com/manual/gh_pr_checks)
+생성이나 푸시 직후 체크가 아직 등록되지 않았으면 2~3초 뒤 같은 명령으로 재조회합니다. 계속 비어 있으면 완료 보고에 "체크 미등록"을 표시합니다. [체크 조회 옵션](https://cli.github.com/manual/gh_pr_checks)
 
 ## GitLab (`glab`)
 
@@ -84,4 +84,4 @@ EOF
 
 ### 반영 결과 확인
 
-생성·갱신 후 `glab mr view "$number" --output json`으로 제목, 본문, 브랜치 방향을 확인합니다. `web_url`과 브랜치 방향을 보고하고, 가능하면 `glab ci get --merge-request`로 CI 상태도 확인해 함께 보고합니다. [조회 옵션](https://docs.gitlab.com/cli/mr/view/)
+생성·갱신 후 `glab mr view "$number" --output json`으로 제목, 본문, 브랜치 방향, `web_url`과 Draft 상태(`draft`)를 확인하고 소스 커밋의 `sha`를 본문 근거로 쓴 SHA와 대조합니다. 가능하면 `glab ci get --merge-request`로 CI 상태도 확인합니다. CI 상태를 확인하지 못했으면 그 제약을 밝힙니다. [조회 옵션](https://docs.gitlab.com/cli/mr/view/)

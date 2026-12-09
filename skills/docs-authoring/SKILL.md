@@ -1,6 +1,6 @@
 ---
 name: docs-authoring
-description: 기술 문서를 작성하거나 갱신합니다. README.md와 사용 가이드에 실행 절차를 정리하고, API 계약과 문서 주석에 호출 동작을 명시하며, 설계 제안과 아키텍처 결정 기록(ADR)에 선택 근거를 남깁니다. PR·MR 작성(pr-authoring), AGENTS.md 작성(agents-authoring), SKILL.md 작성(skill-authoring), 한국어 표현 다듬기(korean-editing) 중 하나만 요청한 경우는 대상이 아닙니다.
+description: 기술 문서를 작성하거나 갱신합니다. README.md와 사용 가이드에 실행 절차를 정리하고, API 계약과 문서 주석에 호출 동작을 명시하며, 설계 제안과 아키텍처 결정 기록(ADR)에 선택 근거를 남깁니다. PR·MR 작성(pr-authoring), AGENTS.md 작성(agents-authoring), SKILL.md 작성(skill-authoring), TS 선언의 TSDoc 태그 문법(typescript), 한국어 표현 다듬기(korean-editing) 중 하나만 요청한 경우는 대상이 아닙니다.
 ---
 
 # 문서 작성·정제

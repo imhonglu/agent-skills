@@ -45,7 +45,9 @@ description: 코드와 API, UI의 검증 계약을 정하고 테스트를 설계
 - 난수에 의존하는 실패는 시드로 재현하고, 시각에 따라 결과가 바뀌면 시계를 고정합니다.
 - 가변 입력과 임시 자원은 각 사례가 소유합니다. 파일이나 포트는 획득 직후 정리를 등록하고, Git 작업은 사례 전용 임시 저장소에서 실행합니다.
 - 한 사례 안에서 사용을 마치는 Disposable 자원은 `using` 또는 `await using`으로 정리합니다. [실제 파일 예제](references/integration-tests.md#실제-파일에-저장한-메모-다시-읽기)
-- 공유 상태를 바꾸지 않는 사례만 `concurrent`로 실행하고 콜백의 `{ expect }`로 단언합니다. 전역 모킹이나 가짜 시계를 바꾸는 사례는 순차 실행하며, Vitest 5 기본 `clearMocks: true` 환경에서 병렬 비동기 `vi.fn()` 호출 기록이 초기화되지 않도록 주의합니다. [모킹과 병렬 실행](references/mocking.md#clearmocks-기본값과-병렬-실행-주의)
+- 사례별 임시 디렉터리·파일이나 독립된 서브프로세스(Git·CLI)를 쓰고 공유 상태를 바꾸지 않는 통합 테스트는 처음 작성할 때부터 `describe.concurrent`나 `it.concurrent.for`로 병렬 실행하고 콜백의 로컬 `{ expect }`로 단언합니다.
+- 여러 사례가 같은 Git 저장소나 DB 시드에서 시작하면 `test.extend`의 `scope: "file"`로 불변 템플릿을 파일당 한 번 만듭니다. 각 사례는 템플릿을 복사해 자기 사본에서 실행합니다.
+- 전역 모킹이나 가짜 시계를 바꾸는 사례는 순차 실행하며, Vitest 5 기본 `clearMocks: true` 환경에서 병렬 비동기 `vi.fn()` 호출 기록이 초기화되지 않도록 주의합니다. [모킹과 병렬 실행](references/mocking.md#clearmocks-기본값과-병렬-실행-주의)
 - 테스트 실행 속도를 개선할 때는 `vitest doctor`와 단계별 소요 시간(`transform`, `import`, `tests`, `worker`)을 먼저 계측해 병목(긴 대기, 반복 서브프로세스, 순차 I/O)부터 줄입니다. `pool`이나 `isolate` 변경은 유의미한 실측 이득과 `--sequence.shuffle.files` 통과가 확인될 때만 적용합니다. [실행 성능 최적화](references/integration-tests.md#실행-성능-최적화와-서브프로세스-검증)
 
 ### 도우미와 픽스처

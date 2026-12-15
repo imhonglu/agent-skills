@@ -1,11 +1,10 @@
 ---
 name: typescript
-description: TypeScript의 타입 추론과 타입 안전성을 유지하며 TS/TSX 코드를 구현하거나 리팩터링합니다. 타입 오류 수정, interface와 type 선택, 모듈 export 문법과 패키지 exports 설정에 사용합니다. using과 await using을 활용한 비동기 수명 관리, TSDoc(@defaultValue·@returns·@throws)과 공개 API 계약 작성, tsconfig.json과 TS 패키지 빌드 구성도 다룹니다. 도메인 경계나 언어 무관 디렉터리 배치 설계(code-architecture), README·사용 안내 문서(docs-authoring), 테스트 시나리오나 단언 작성(testing) 중 하나만 요청하면 제외합니다.
+description: TypeScript의 타입 추론을 살려 TS/TSX 코드를 구현하거나 리팩터링합니다. 타입 오류 수정, interface와 type 선택, 모듈 export와 패키지 exports 설정에 사용합니다. using과 await using을 통한 자원 관리, TSDoc과 공개 API 계약 작성, tsconfig.json과 빌드 구성도 다룹니다. 도메인·파일 배치(code-architecture), README 작성(docs-authoring), 테스트 시나리오·단언 작성(testing)만 요청하면 대상이 아닙니다.
 ---
 
 # TypeScript 설계·구현
 
-함수와 타입 선언, export에는 아래 기본값을 적용합니다. 예외는 해당 규칙에서 명시한 조건으로 한정합니다.
 공개 API를 바꾸거나 파일을 옮길 때는 호출부와 테스트, TSDoc을 함께 갱신합니다. 입력과 반환값뿐 아니라 오류 처리와 자원 수명도 호출 계약에 포함합니다.
 
 ## 변경 전 중단점
@@ -18,13 +17,7 @@ description: TypeScript의 타입 추론과 타입 안전성을 유지하며 TS/
 - 공개 함수는 함수 선언으로, 콜백은 화살표 함수로 작성합니다. 동적 `this`가 필요하거나 도구가 다른 형식을 요구할 때만 예외를 둡니다.
 - 위치만으로 구별하기 어려운 선택 인자가 여러 개면 이름 있는 옵션 객체로 묶습니다. 입력이 하나이거나 필수 인자의 의미가 분명하면 위치 인자를 유지합니다.
 - 기본값을 계산할 때 외부 상태를 바꾸지 않습니다.
-- 준비, 분기, 반환, 출력을 구분하는 곳에 빈 줄을 둡니다. 블록 첫 줄에는 빈 줄을 두지 않습니다.
-
-| 이름                | 표기와 예                                     |
-| ------------------- | --------------------------------------------- |
-| 변수·함수·인스턴스  | camelCase (`source`, `joinLabels`, `isReady`) |
-| 타입·클래스         | PascalCase (`JoinLabelsOptions`, `User`)      |
-| 정책 상수·고정 목록 | `ACCESS_LEVELS`. 일반 `const`는 camelCase     |
+- 변수·함수·인스턴스와 일반 `const`는 camelCase, 타입·클래스는 PascalCase, 정책 상수·고정 목록은 `ACCESS_LEVELS`처럼 씁니다.
 
 ## 구현 선택
 
@@ -36,10 +29,9 @@ description: TypeScript의 타입 추론과 타입 안전성을 유지하며 TS/
 
 ## 모듈과 패키지
 
-- 함수나 타입을 선언하는 구현 파일은 named export(`export function ...` 등)를 기본으로 하고 도구가 요구할 때만 default export를 씁니다. 타입만 가져오거나 내보낼 때는 `import type`과 `export type`을 씁니다.
-- 공개 선언과 내부 공유 상수·도우미는 파일을 나눕니다. 상수는 `constants/<주제>.ts`나 저장소 규약(예: `<주제>.const.ts`)에 따라 분리합니다.
-- 공유 패키지는 [단일 배럴](references/entry-points.md#단일-배럴)을 기본으로 합니다. 공개 배럴(`src/index.ts`, `src/node.ts`, `src/browser.ts`, `src/testing.ts` 또는 `src/testing/index.ts` 등)은 공개 파일만 직접 재수출합니다. 런타임 모듈에는 `export *`, 타입 전용 모듈에는 `export type *`를 씁니다.
-- 선택적 재수출(`export { ... }`, `export type { ... }`)은 모듈 간 이름 충돌을 해소하거나 별칭(`as`)을 제공할 때, 기존 소비자와의 호환을 지키거나 레거시 파일에서 환경별 심볼을 골라야 할 때만 씁니다. 새 코드에서는 파일 분리를 우선하며, 저장소 지침이 별도 기준을 정하면 따릅니다.
+- 선언은 named export를 기본으로 하고 도구가 요구할 때만 default export를 씁니다. 타입만 다룰 때는 `import type`과 `export type`을 씁니다.
+- 공유 패키지의 [단일 배럴](references/entry-points.md#단일-배럴)에서 공개 파일만 직접 재수출합니다. 런타임 모듈에는 `export *`, 타입 전용 모듈에는 `export type *`를 씁니다.
+- 선택적 재수출(`export { ... }`, `export type { ... }`)은 이름 충돌이나 별칭, 호환성 유지, 기존 모듈의 환경별 심볼 선택에만 씁니다. 저장소에 별도 기준이 있으면 따릅니다.
 - `package.json`의 `exports`에는 소비자가 import할 패키지 진입점만 선언합니다. 내부 도우미와 CLI 실행 진입점은 루트 배럴에서 재수출하지 않습니다.
 - 환경·역할별 공개 API나 의존성 경계가 다르면 `/node`·`/browser`·`/testing` 등 [공개 서브패스 배럴](references/entry-points.md#분리가-필요한-배럴)로 나눕니다. 공개 계약이 같고 구현만 다르면 조건부 진입점을 씁니다.
 
@@ -75,11 +67,9 @@ HTTP 응답을 검증하거나 병렬 파일 I/O의 실패를 처리할 때는 [
 
 ## TSDoc
 
-공개 배럴로 내보내는 모든 함수, 클래스, 인터페이스, 타입, 정책 상수에는 목적을 한 문장으로 요약한 TSDoc을 남깁니다.
-주석은 해당 선언 바로 위에 둡니다. JSDoc 표기(`{type}`, `[opt=val]`, `@return`, `@default`, `@template`)를 피하고 `@param name - 설명`, `@typeParam T - 설명`, `@returns`를 씁니다.
-클래스·인터페이스의 선택 속성이나 필드의 기본값은 설명에 `(기본: ...)`처럼 덧붙이지 않고 `@defaultValue` 블록 태그로 적습니다. 함수 선언이나 매개변수에는 이 태그를 쓰지 않습니다.
-예외를 던지는 공개 API는 블록 태그 앞에 빈 주석 줄을 둡니다. `@throws {@link MyError}`(내장 예외는 `` @throws `Error` ``) 다음 줄에 발생 조건을 적습니다.
-태그 종류와 순서, `@throws`와 `@example`, `{@link}`와 `{@inheritDoc}`, 릴리스·수정자 태그와 이스케이프 규칙은 [TSDoc 문법](references/tsdoc.md)에서 확인합니다.
+공개 배럴이 내보내는 모든 API(타입과 정책 상수 포함)는 선언 바로 위에 TSDoc으로 목적을 한 문장으로 적습니다. JSDoc 표기는 쓰지 않습니다.
+`@defaultValue`는 클래스·인터페이스의 속성이나 필드에만 쓰고, 공개 API가 던지는 예외와 발생 조건은 `@throws`에 적습니다.
+태그별 표기와 순서, 링크와 예제 작성법은 [TSDoc 문법](references/tsdoc.md)에서 확인합니다.
 
 ## 검증과 보고
 

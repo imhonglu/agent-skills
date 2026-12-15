@@ -1,19 +1,16 @@
 ---
 name: pr-authoring
-description: GitHub PR과 GitLab MR의 제목과 본문을 작성하거나 갱신합니다. PR 초안 작성, 리뷰 설명 정리, pull_request_template.md·merge_request_templates 필수 항목 채우기, MR 생성·본문 갱신에 사용합니다. base–head 최종 diff와 실제 검증 결과를 근거로 배경, 한 줄 요약, 변경 사항, 검토한 대안, 테스트 계획을 작성합니다. Draft PR이나 MR을 열거나 기존 내용을 원격에 반영해 달라는 요청은 gh pr 또는 glab mr로 처리합니다. 커밋 생성, rebase, 푸시(git-commit), 일반 기술 문서 작성(docs-authoring), 코드 리뷰 자체(code-review)는 대상이 아닙니다.
+description: GitHub PR과 GitLab MR의 제목과 본문을 최종 diff와 검증 결과에 맞춰 작성·갱신합니다. PR 초안 작성, pull_request_template.md와 merge_request_templates 필수 항목 작성에 사용합니다. Draft 등 PR/MR 생성과 원격 갱신은 gh pr 또는 glab mr로 처리합니다. 커밋 생성·rebase·푸시(git-commit), 기술 문서 작성(docs-authoring), 코드 리뷰(code-review)만 요청하면 대상이 아닙니다.
 ---
 
 # PR·MR 작성과 갱신
 
-## 요청 유형
-
-- **초안 작성 전용** — 제목과 본문 초안만 요청하면 원격에 반영하지 않고 결과를 출력합니다.
-- **CLI 생성·갱신** — PR/MR을 열거나 기존 내용을 반영해 달라는 요청이면 플랫폼 CLI를 실행합니다. Draft PR/MR을 열어 달라는 요청도 여기에 해당합니다.
+초안만 요청하면 제목과 본문을 출력하고 원격에 반영하지 않습니다. Draft를 포함한 PR/MR 생성·갱신 요청에는 플랫폼 CLI를 실행합니다.
 
 ## 근거 수집
 
-1. 변경을 받을 브랜치(`base`)와 변경을 담은 브랜치(`head`), 대상 저장소의 기본 브랜치를 확인합니다. 갱신할 때는 기존 PR/MR의 저장소, 번호, 두 브랜치를 대조합니다.
-2. 본문의 근거로 쓸 `head` 커밋 SHA를 기록합니다. 다음 명령의 `<head>`에는 그 SHA를 사용합니다. `git log --oneline <base>..<head>`로 포함된 커밋을 확인하고, `git diff <base>...<head>`로 공통 조상 이후의 최종 변경을 읽습니다. 작업 트리의 미커밋 변경은 제외합니다.
+1. 대상 저장소의 기본 브랜치와 변경을 받을 `base`, 변경을 담은 `head`를 확인합니다. 갱신 시 기존 PR/MR의 저장소, 번호, 두 브랜치를 대조합니다.
+2. 본문 근거로 `head` SHA를 기록하고 다음 두 명령의 `<head>`에 씁니다. `git log --oneline <base>..<head>`로 커밋을, `git diff <base>...<head>`로 공통 조상 이후의 최종 변경을 확인합니다. 미커밋 변경은 제외합니다.
 3. 저장소 템플릿(`.github/pull_request_template.md`, `.gitlab/merge_request_templates/*.md` 등)에서 필수 항목을 확인합니다.
 4. 최종 커밋에서 실행한 검사와 그 결과를 모읍니다. 앞선 커밋에서만 통과한 검사는 최종 커밋의 미검증 항목으로 남깁니다.
 
@@ -55,9 +52,9 @@ _<!-- 이 코드를 잘 모르는 독자를 위해 변경 내용을 쉬운 말�
 
 `gh pr` 또는 `glab mr`를 실제로 실행할 때만 [GitHub·GitLab CLI 참고](references/github-and-gitlab.md)를 읽습니다.
 
-1. 생성 전에는 현재 브랜치와 원격의 푸시 상태를 확인합니다. 갱신 전에는 기존 본문을 조회해 보존할 자료를 새 본문에 합칩니다.
-2. 완성된 제목과 본문을 확인한 대상에 반영합니다. Draft로 열어 달라는 요청이면 생성 시 `--draft`를 지정합니다.
-3. PR/MR을 다시 조회해 제목, 본문, 브랜치 방향과 Draft 상태를 확인합니다. 원격 소스 브랜치의 SHA를 본문 근거로 쓴 `head` SHA와 대조합니다. 강제 푸시 등으로 달라졌으면 새 diff와 해당 커밋의 검증 결과로 본문을 갱신하고 다시 조회합니다. 일치를 확인할 수 없으면 "본문과 원격 head 일치 미확인"으로 보고합니다.
+1. 생성 전에는 현재 브랜치와 푸시 상태를 확인하고, 갱신 전에는 기존 본문을 조회해 보존할 자료를 합칩니다.
+2. 확인한 대상에 제목과 본문을 반영합니다. Draft 생성 시 `--draft`를 지정합니다.
+3. PR/MR을 다시 조회해 제목, 본문, 브랜치 방향과 Draft 상태를 확인합니다. 원격 소스 브랜치 SHA를 본문 근거인 `head` SHA와 대조합니다. 다르면 새 diff와 해당 커밋의 검증 결과로 본문을 갱신하고 다시 조회합니다. 일치를 확인할 수 없으면 "본문과 원격 head 일치 미확인"으로 보고합니다.
 
 ## 중단점
 

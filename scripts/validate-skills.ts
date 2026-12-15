@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { dirname, isAbsolute, join, posix, relative, resolve, sep } from "node:path";
 import process from "node:process";
 
 import { parse } from "yaml";
@@ -13,9 +13,17 @@ const LEGACY_SKILL_NAMES = [
 ] as const;
 
 const TEST_FILE_PATTERN = /\.(?:test|spec|e2e)\.[^.]+$/u;
+const FRONTMATTER_PATTERN = /^---\n((?:[^\n]*\n)*?)---(?:\n|$)/u;
+const LINK_PATTERN = /\[[^\]]*\]\(([^)#\s]+)(?:#[^)]*)?\)/gu;
+const INLINE_PATH_PATTERN = /`((?:\.\/)?(?:references|assets)\/[^`#\n]+)(?:#[^`\n]*)?`/gu;
+const VERIFIED_MONTH_PATTERN = /^\d{4}-(?:0[1-9]|1[0-2])$/u;
+const ALLOWED_TIERS = new Set(["core", "stack", "optional", "meta"]);
 const MAX_SKILL_NAME_LENGTH = 64;
 const MAX_DESCRIPTION_LENGTH = 1024;
 const MAX_SKILL_LINES = 500;
+const MAX_REFERENCE_LINES_WITHOUT_TOC = 100;
+// JavaScript의 \b는 한글과 줄 끝 사이를 단어 경계로 인식하지 않습니다.
+const TOC_PATTERN = /^##[ \t]+(?:목차|Table of Contents)(?![\p{L}\p{N}_])/mu;
 
 export interface SkillValidationResult {
   readonly skillNames: readonly string[];
@@ -42,9 +50,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function parseFrontmatter(content: string): Record<string, unknown> | null {
-  const source = /^---\n((?:[^\n]*\n)*?)---(?:\n|$)/u.exec(content)?.[1];
+function countLines(content: string): number {
+  return content.split("\n").length - Number(content.endsWith("\n"));
+}
 
+function parseFrontmatter(source: string | undefined): Record<string, unknown> | null {
   if (source === undefined) {
     return null;
   }
@@ -55,6 +65,14 @@ function parseFrontmatter(content: string): Record<string, unknown> | null {
   } catch {
     return null;
   }
+}
+
+function isInternal(value: unknown): boolean {
+  return (
+    value === true ||
+    value === 1 ||
+    (typeof value === "string" && /^(?:true|1)$/iu.test(value.trim()))
+  );
 }
 
 function stripFencedCodeBlocks(markdown: string): string {
@@ -80,7 +98,24 @@ function stripFencedCodeBlocks(markdown: string): string {
   return lines.join("\n");
 }
 
-export function validateSkillsDirectory(repoRoot: string): SkillValidationResult {
+function collectReferencedFiles(body: string): Set<string> {
+  const files = new Set<string>();
+
+  for (const pattern of [LINK_PATTERN, INLINE_PATH_PATTERN]) {
+    for (const [, path] of body.matchAll(pattern)) {
+      if (path !== undefined && !/^[a-z]+:/iu.test(path)) {
+        files.add(posix.normalize(path));
+      }
+    }
+  }
+
+  return files;
+}
+
+export function validateSkillsDirectory(
+  repoRoot: string,
+  options: { requireTier?: boolean } = {},
+): SkillValidationResult {
   const skillsDir = join(repoRoot, "skills");
   const errors: string[] = [];
 
@@ -120,9 +155,7 @@ export function validateSkillsDirectory(repoRoot: string): SkillValidationResult
     }
 
     const content = readFileSync(skillFile, "utf8").replaceAll("\r\n", "\n");
-    const lineCount = content.endsWith("\n")
-      ? content.split("\n").length - 1
-      : content.split("\n").length;
+    const lineCount = countLines(content);
 
     if (lineCount > MAX_SKILL_LINES) {
       errors.push(
@@ -130,7 +163,8 @@ export function validateSkillsDirectory(repoRoot: string): SkillValidationResult
       );
     }
 
-    const frontmatter = parseFrontmatter(content);
+    const header = FRONTMATTER_PATTERN.exec(content);
+    const frontmatter = parseFrontmatter(header?.[1]);
 
     if (frontmatter === null) {
       errors.push(
@@ -166,16 +200,40 @@ export function validateSkillsDirectory(repoRoot: string): SkillValidationResult
         }
       }
 
-      if (isRecord(metadata) && metadata.internal === true) {
+      const fields: Record<string, unknown> = isRecord(metadata) ? metadata : {};
+      const { internal, tier, verified } = fields;
+      if (isInternal(internal)) {
         errors.push(
-          `skills/${skillName}/SKILL.md: 공개 배포 저장소에서는 metadata.internal: true를 제거해야 합니다.`,
+          `skills/${skillName}/SKILL.md: 공개 스킬을 숨기는 metadata.internal 값을 제거하세요.`,
+        );
+      }
+
+      if (
+        (options.requireTier || tier !== undefined) &&
+        (typeof tier !== "string" || !ALLOWED_TIERS.has(tier))
+      ) {
+        errors.push(
+          `skills/${skillName}/SKILL.md: metadata.tier는 ${[...ALLOWED_TIERS].join(", ")} 중 하나여야 합니다.`,
+        );
+      }
+
+      if (
+        (tier === "stack" || verified !== undefined) &&
+        (typeof verified !== "string" || !VERIFIED_MONTH_PATTERN.test(verified))
+      ) {
+        errors.push(
+          `skills/${skillName}/SKILL.md: metadata.verified는 유효한 YYYY-MM 형식의 문자열이어야 합니다.`,
         );
       }
     }
 
+    const body = stripFencedCodeBlocks(content.slice(header?.[0].length ?? 0));
+    const referencedFiles = collectReferencedFiles(body);
+
     for (const file of walkFiles(skillDir)) {
       const relPath = relative(repoRoot, file).replaceAll("\\", "/");
       const relInsideSkill = relative(skillDir, file).replaceAll("\\", "/");
+      const isReference = relInsideSkill.startsWith("references/");
 
       if (TEST_FILE_PATTERN.test(relPath)) {
         errors.push(
@@ -183,11 +241,13 @@ export function validateSkillsDirectory(repoRoot: string): SkillValidationResult
         );
       }
 
-      if (
-        relInsideSkill.startsWith("references/") &&
-        relInsideSkill.slice("references/".length).includes("/")
-      ) {
+      if (isReference && relInsideSkill.slice("references/".length).includes("/")) {
         errors.push(`${relPath}: references/는 1단계 깊이로 유지하세요(하위 디렉터리 중첩 금지).`);
+      }
+
+      const isAsset = relInsideSkill.startsWith("assets/");
+      if ((isReference || isAsset) && !referencedFiles.has(relInsideSkill)) {
+        errors.push(`${relPath}: SKILL.md 본문에서 참조하지 않은 파일입니다.`);
       }
 
       if (relPath.includes("/scripts/") && !relPath.endsWith(".ts")) {
@@ -204,7 +264,18 @@ export function validateSkillsDirectory(repoRoot: string): SkillValidationResult
         errors.push(`${relPath}: CRLF 줄바꿈 대신 LF를 사용하세요.`);
       }
 
-      const stripped = stripFencedCodeBlocks(raw.replaceAll("\r\n", "\n"));
+      const markdown = raw.replaceAll("\r\n", "\n");
+      const stripped = stripFencedCodeBlocks(markdown);
+
+      if (
+        isReference &&
+        countLines(markdown) > MAX_REFERENCE_LINES_WITHOUT_TOC &&
+        !TOC_PATTERN.test(stripped)
+      ) {
+        errors.push(
+          `${relPath}: ${String(MAX_REFERENCE_LINES_WITHOUT_TOC)}줄을 초과하는 참고 문서에는 ## 목차 또는 ## Table of Contents가 필요합니다.`,
+        );
+      }
 
       for (const legacy of LEGACY_SKILL_NAMES) {
         const legacyPattern = new RegExp(`\`${legacy}\``, "u");
@@ -214,7 +285,7 @@ export function validateSkillsDirectory(repoRoot: string): SkillValidationResult
         }
       }
 
-      for (const match of stripped.matchAll(/\[[^\]]+\]\(([^)#\s]+)(?:#[^)]*)?\)/gu)) {
+      for (const match of stripped.matchAll(LINK_PATTERN)) {
         const href = match[1];
 
         if (href === undefined || /^(?:https?:|mailto:|#)/iu.test(href)) {
@@ -245,7 +316,7 @@ export function validateSkillsDirectory(repoRoot: string): SkillValidationResult
 
 function runCli(): number {
   const repoRoot = resolve(import.meta.dirname, "..");
-  const result = validateSkillsDirectory(repoRoot);
+  const result = validateSkillsDirectory(repoRoot, { requireTier: true });
 
   if (result.errors.length > 0) {
     process.stderr.write("스킬 검증에 실패했습니다:\n");

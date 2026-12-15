@@ -17,7 +17,7 @@ description: 코드와 API, UI의 검증 계약을 정하고 테스트를 설계
 | 외부 자원 없는 계산이나 상태 전이      | 실제 함수를 호출하는 [유닛 테스트](references/unit-tests.md)로 확인                                                                                            |
 | 실제 파일 저장이나 DB·HTTP 연동        | [통합 테스트](references/integration-tests.md)로 확인. 격리 방식이나 실행 비용 때문에 분리할 때만 `*.integration.test.ts` 사용                                 |
 | 전체 사용자 흐름이나 배포한 CLI의 동작 | 저장소 또는 패키지 루트의 `e2e/*.e2e.ts`에 두고 별도 스크립트나 프로젝트로 실행. [실제 환경과 배포물](references/integration-tests.md#실제-환경과-배포물) 참고 |
-| DOM 이벤트나 브라우저 API              | [브라우저 테스트](references/browser-tests.md)를 브라우저 프로젝트의 `include`에 넣고 Node.js 프로젝트에서 제외                                                |
+| DOM 이벤트나 브라우저 API              | 대상 플랫폼에서 실제 사용자 조작으로 확인. [브라우저 테스트](references/browser-tests.md)를 브라우저 프로젝트의 `include`에 넣고 Node.js 프로젝트에서 제외     |
 | 넓은 입력 범위에서 성립해야 하는 속성  | 대표 예제와 같은 파일에 [속성 기반 테스트](references/property-tests.md)를 두고 `fc.assert`로 불변식을 확인                                                    |
 | 공개 API의 타입 추론                   | 같은 사례에서 반환값을 확인하고 `expectTypeOf`로 [기대 타입](references/type-tests.md)을 단언                                                                  |
 
@@ -95,6 +95,7 @@ description: 코드와 API, UI의 검증 계약을 정하고 테스트를 설계
 | 결함을 단언으로 잡을 수 있는지 불명확 | 격리된 사본에서 해당 분기를 깨뜨려 테스트 실패 확인        |
 
 통과를 위해 단언을 완화하거나 임의의 `sleep`, 재시도, 무조건 `skip`을 추가하지 않습니다.
+필요한 로컬 서비스가 꺼져 있으면 실행 상태와 저장소의 기동·종료 절차를 확인합니다. 권한과 자원 범위에서 격리 환경을 직접 기동해 검사하고, 이번 작업에서 기동한 자원만 정리합니다.
 외부 환경 제약 때문에 로컬에서 재현하거나 검증할 수 없으면 해당 범위의 검증을 멈추고, 제약과 미검증 계약을 보고합니다.
 
 ## 검증과 보고

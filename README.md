@@ -2,43 +2,58 @@
 
 여러 프로젝트에서 재사용하는 에이전트 스킬 모음입니다. [skills CLI](https://github.com/vercel-labs/skills)로 설치하고 `skills-lock.json`으로 버전을 관리합니다.
 
+## 스킬 분류
+
+스킬의 `metadata.tier`는 설치할 스킬을 고르는 기준입니다. CLI에는 스킬 이름을 지정합니다.
+
+| tier       | 선택 기준                                     | 스킬                                                                                                                           |
+| ---------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `core`     | 언어와 관계없이 쓰는 설계·검증·문서·협업 절차 | `code-architecture`, `testing`, `code-review`, `debugging`, `docs-authoring`, `agents-authoring`, `git-commit`, `pr-authoring` |
+| `stack`    | 프로젝트의 언어·기술에 맞춰 추가              | `typescript`                                                                                                                   |
+| `optional` | 필요한 편집 작업에 맞춰 추가                  | `korean-editing`                                                                                                               |
+| `meta`     | 스킬 자체를 설계·감사·정제할 때 추가          | `skill-authoring`                                                                                                              |
+
+에이전트 지침의 실행 비교 평가는 [imhonglu/agent-harness](https://github.com/imhonglu/agent-harness)에서 담당합니다.
+
 ## 설치
 
-전체 11개 스킬을 프로젝트에 설치합니다(`.agents/skills/` 정본, `.claude/skills/` 심볼릭 링크, `skills-lock.json` 갱신).
+대상 프로젝트 루트에서 프로필에 맞는 명령을 실행합니다. 아래 예시는 `.agents/skills/`에 정본을 두고 `.claude/skills/`에 심볼릭 링크를 만들며 `skills-lock.json`을 갱신합니다.
+
+### 코어 설치
+
+공통 작업에 쓰는 `core` 스킬을 설치합니다.
 
 ```sh
-npx skills add imhonglu/agent-skills -a universal -a claude-code
+npx skills add imhonglu/agent-skills -a universal -a claude-code \
+  --skill code-architecture testing code-review debugging \
+  docs-authoring agents-authoring git-commit pr-authoring
 ```
 
-필요한 스킬만 골라 설치할 때는 `--skill`을 지정합니다.
+### 스택·선택 스킬 추가
+
+`--skill` 뒤에 필요한 이름만 적습니다. TypeScript 프로젝트에서 한국어 표현도 다듬는다면 두 스킬을 함께 추가합니다.
 
 ```sh
-npx skills add imhonglu/agent-skills --skill code-architecture --skill typescript --skill testing -a universal -a claude-code
+npx skills add imhonglu/agent-skills -a universal -a claude-code --skill typescript korean-editing
 ```
 
-설치된 스킬을 최신 커밋으로 갱신합니다.
+스킬을 직접 작성하거나 감사할 때는 같은 방식으로 `--skill skill-authoring`을 지정합니다.
+
+### 전체 설치
+
+모든 분류의 스킬을 한 번에 설치하려면 셸이 별표를 파일명으로 확장하지 않도록 따옴표로 감쌉니다.
+
+```sh
+npx skills add imhonglu/agent-skills -a universal -a claude-code --skill '*'
+```
+
+### 갱신
+
+프로젝트에 설치한 스킬을 최신 커밋으로 갱신합니다.
 
 ```sh
 npx -y skills update -p -y
 ```
-
-## 포함 스킬 (관심사별 11개)
-
-| 관심사 축         | 스킬                | 핵심 소유 경계                                                                                                        |
-| ----------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| **구조·배치**     | `code-architecture` | 도메인 경계·의존 방향 + 언어 무관 모듈·디렉터리 배치(단일 진입, `<domain>/types/`·`testing/`, 루트 `e2e/`, 단일 배럴) |
-| **언어 구현**     | `typescript`        | TypeScript 타입·비동기·오류·TSDoc·`exports`/`tsconfig`/빌드 구성                                                      |
-| **품질·검증**     | `testing`           | 검증 계약·시나리오·격리·`*.test.ts`·`e2e/*.e2e.ts`·`AsyncDisposable`/`test.extend` fixture·PBT                        |
-| **품질·검증**     | `code-review`       | 독립 diff·PR 리뷰(결함·회귀·계약·보안·테스트 공백, P0–P3 심각도별 근거 보고)                                          |
-| **품질·검증**     | `debugging`         | 재현 우선·최소 반례·가설 검증·근본 원인 수정·회귀 테스트 승격                                                         |
-| **문서·표현**     | `docs-authoring`    | 기술 문서·README·API 계약·사용 안내·설계 제안·결정 기록(ADR)                                                          |
-| **문서·표현**     | `korean-editing`    | 한국어 문구·초안·주석·템플릿 표현 간결화                                                                              |
-| **Git·협업**      | `git-commit`        | Conventional Commits·커밋 단위·스테이징·`rebase` 정리·푸시                                                            |
-| **Git·협업**      | `pr-authoring`      | GitHub PR·GitLab MR 공통 표준 템플릿·제목/본문 작성·갱신·`gh`/`glab` 절차                                             |
-| **에이전트 메타** | `agents-authoring`  | `AGENTS.md` 작성·정제(기본값·최신 안정 버전 우선·근거 링크·잠금 정본 원칙 포함)                                       |
-| **에이전트 메타** | `skill-authoring`   | `SKILL.md` 선택 조건·경계·본문·참고 문서 작성·정제                                                                    |
-
-에이전트 지침의 실행 비교 평가는 [imhonglu/agent-harness](https://github.com/imhonglu/agent-harness)에서 담당합니다.
 
 ## 스크립트 실행 환경
 

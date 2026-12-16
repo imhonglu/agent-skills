@@ -9,6 +9,7 @@ import { validateSkillsDirectory } from "./validate-skills.ts";
 const REPO_ROOT = resolve(import.meta.dirname, "..");
 const DEMO_FILE = "skills/demo-skill/SKILL.md";
 const DEMO_FRONTMATTER = "name: demo-skill\ndescription: Demo";
+const DEMO_REFERENCE = "skills/demo-skill/references/guide.md";
 
 const EXPECTED_SKILLS = [
   "agents-authoring",
@@ -46,8 +47,8 @@ const test = base.extend("tempRepo", async ({ onTestFinished }) => {
 });
 
 describe("validateSkillsDirectory", () => {
-  test("저장소의 11개 공개 스킬이 모든 규칙을 통과한다", () => {
-    const result = validateSkillsDirectory(REPO_ROOT);
+  test("저장소의 공개 스킬 목록과 각 스킬의 tier를 검증한다", () => {
+    const result = validateSkillsDirectory(REPO_ROOT, { requireTier: true });
 
     expect(result.errors).toEqual([]);
     expect(result.skillNames).toEqual(EXPECTED_SKILLS);
@@ -85,7 +86,7 @@ describe("validateSkillsDirectory", () => {
         expect.stringContaining("skills/BadName: SKILL.md 파일이 없습니다."),
         expect.stringContaining('frontmatter name("other-name")이 디렉터리 이름과 다릅니다.'),
         expect.stringContaining("frontmatter description이 비어 있습니다."),
-        expect.stringContaining("metadata.internal: true를 제거해야 합니다."),
+        expect.stringContaining("공개 스킬을 숨기는 metadata.internal 값을 제거하세요."),
       ]),
     );
   });
@@ -228,23 +229,70 @@ describe("validateSkillsDirectory", () => {
     ]);
   });
 
-  test("인라인 매핑의 metadata.internal이 true이면 거부한다", async ({ tempRepo }) => {
-    await writeDemoSkill(tempRepo, `${DEMO_FRONTMATTER}\nmetadata: { internal: true }`);
+  test.for(["true", "1", '"true"', '"1"', '"  TRUE "', '" 1 "'])(
+    "공개 스킬을 숨기는 metadata.internal을 거부한다 (%s)",
+    async (value, { tempRepo }) => {
+      await writeDemoSkill(tempRepo, `${DEMO_FRONTMATTER}\nmetadata: { internal: ${value} }`);
 
-    expect(validateSkillsDirectory(tempRepo).errors).toEqual([
-      `${DEMO_FILE}: 공개 배포 저장소에서는 metadata.internal: true를 제거해야 합니다.`,
-    ]);
-  });
+      expect(validateSkillsDirectory(tempRepo).errors).toEqual([
+        `${DEMO_FILE}: 공개 스킬을 숨기는 metadata.internal 값을 제거하세요.`,
+      ]);
+    },
+  );
 
-  test("description 안의 internal: true와 문자열 metadata.internal은 허용한다", async ({
-    tempRepo,
-  }) => {
+  test("description 안의 internal: true는 허용한다", async ({ tempRepo }) => {
     await writeDemoSkill(
       tempRepo,
-      'name: demo-skill\ndescription: >-\n  Demo\n  internal: true\nmetadata: { internal: "true" }',
+      "name: demo-skill\ndescription: >-\n  Demo\n  internal: true\nmetadata: { internal: false }",
     );
 
     expect(validateSkillsDirectory(tempRepo).errors).toEqual([]);
+  });
+
+  test("tier 필수 검사에서만 생략을 거부한다", async ({ tempRepo }) => {
+    await writeDemoSkill(tempRepo, DEMO_FRONTMATTER);
+
+    expect(validateSkillsDirectory(tempRepo).errors).toEqual([]);
+    expect(validateSkillsDirectory(tempRepo, { requireTier: true }).errors).toEqual([
+      expect.stringContaining("metadata.tier"),
+    ]);
+  });
+
+  test.for(["tier: core", "tier: optional", "tier: meta", 'tier: stack, verified: "2026-12"'])(
+    "유효한 스킬 메타데이터를 허용한다 (%s)",
+    async (fields, { tempRepo }) => {
+      await writeDemoSkill(tempRepo, `${DEMO_FRONTMATTER}\nmetadata: { ${fields} }`);
+
+      expect(validateSkillsDirectory(tempRepo, { requireTier: true }).errors).toEqual([]);
+    },
+  );
+
+  test.for(["unknown", "Core", "null", "1", "[stack]"])(
+    "잘못된 metadata.tier를 거부한다 (%s)",
+    async (tier, { tempRepo }) => {
+      await writeDemoSkill(tempRepo, `${DEMO_FRONTMATTER}\nmetadata: { tier: ${tier} }`);
+
+      expect(validateSkillsDirectory(tempRepo).errors).toEqual([
+        `${DEMO_FILE}: metadata.tier는 core, stack, optional, meta 중 하나여야 합니다.`,
+      ]);
+    },
+  );
+
+  test.for([
+    "",
+    "  verified: 202612",
+    "  verified: [2026-12]",
+    '  verified: "2026-1"',
+    '  verified: "2026-00"',
+    '  verified: "2026-13"',
+    "  verified: 2026-12-15",
+    "  verified: !!timestamp 2026-12-15",
+  ])("stack의 검증 연월이 없거나 잘못되면 거부한다 (%s)", async (field, { tempRepo }) => {
+    await writeDemoSkill(tempRepo, `${DEMO_FRONTMATTER}\nmetadata:\n  tier: stack\n${field}`);
+
+    expect(validateSkillsDirectory(tempRepo).errors).toEqual([
+      `${DEMO_FILE}: metadata.verified는 유효한 YYYY-MM 형식의 문자열이어야 합니다.`,
+    ]);
   });
 
   test.for([
@@ -304,8 +352,12 @@ describe("validateSkillsDirectory", () => {
       "skills/other-skill/SKILL.md",
       "---\nname: other-skill\ndescription: Other\n---\n",
     );
-    await writeDemoSkill(tempRepo, DEMO_FRONTMATTER, "[형제](../other-skill/SKILL.md)");
-    await writeRepoFile(tempRepo, "skills/demo-skill/references/guide.md", "[본문](../SKILL.md)");
+    await writeDemoSkill(
+      tempRepo,
+      DEMO_FRONTMATTER,
+      "[형제](../other-skill/SKILL.md) [참고](references/guide.md)",
+    );
+    await writeRepoFile(tempRepo, DEMO_REFERENCE, "[본문](../SKILL.md)");
 
     expect(validateSkillsDirectory(tempRepo).errors).toEqual([
       `${DEMO_FILE}: 스킬 디렉터리 밖을 참조하는 상대 링크 (../other-skill/SKILL.md)`,
@@ -313,7 +365,7 @@ describe("validateSkillsDirectory", () => {
   });
 
   test("references는 1단계 깊이만 허용한다", async ({ tempRepo }) => {
-    await writeDemoSkill(tempRepo, DEMO_FRONTMATTER);
+    await writeDemoSkill(tempRepo, DEMO_FRONTMATTER, "[참고](references/nested/deep.md)");
     await writeRepoFile(
       tempRepo,
       "skills/demo-skill/references/nested/deep.md",
@@ -322,6 +374,55 @@ describe("validateSkillsDirectory", () => {
 
     expect(validateSkillsDirectory(tempRepo).errors).toEqual([
       expect.stringContaining("references/는 1단계 깊이로 유지하세요"),
+    ]);
+  });
+
+  test.for([
+    { lines: 100, heading: "# 문서" },
+    { lines: 101, heading: "## 목차" },
+    { lines: 101, heading: "## Table of Contents" },
+  ])("참고 문서 $lines 줄을 허용한다 ($heading)", async ({ lines, heading }, { tempRepo }) => {
+    await writeDemoSkill(tempRepo, DEMO_FRONTMATTER, "[참고](references/guide.md#start)");
+    await writeRepoFile(tempRepo, DEMO_REFERENCE, `${heading}\n${"line\n".repeat(lines - 1)}`);
+
+    expect(validateSkillsDirectory(tempRepo).errors).toEqual([]);
+  });
+
+  test.for(["# 문서", "## 목차예시", "~~~md\n## 목차\n~~~"])(
+    "100줄을 초과한 참고 문서에 코드 펜스 밖 목차가 없으면 거부한다 (%s)",
+    async (heading, { tempRepo }) => {
+      await writeDemoSkill(tempRepo, DEMO_FRONTMATTER, "[참고](references/guide.md)");
+      await writeRepoFile(tempRepo, DEMO_REFERENCE, "line\n".repeat(100) + heading);
+
+      expect(validateSkillsDirectory(tempRepo).errors).toEqual([
+        `${DEMO_REFERENCE}: 100줄을 초과하는 참고 문서에는 ## 목차 또는 ## Table of Contents가 필요합니다.`,
+      ]);
+    },
+  );
+
+  test.for([
+    "[참고](references/guide.md) [템플릿](assets/template.md)",
+    "`references/guide.md#section` `assets/template.md`",
+  ])("SKILL.md 본문에서 참조한 파일을 허용한다 (%s)", async (body, { tempRepo }) => {
+    await writeDemoSkill(tempRepo, DEMO_FRONTMATTER, body);
+    await writeRepoFile(tempRepo, DEMO_REFERENCE, "# Guide");
+    await writeRepoFile(tempRepo, "skills/demo-skill/assets/template.md", "# Template");
+
+    expect(validateSkillsDirectory(tempRepo).errors).toEqual([]);
+  });
+
+  test("frontmatter·코드 펜스·다른 문서의 참조만 있는 파일을 거부한다", async ({ tempRepo }) => {
+    await writeDemoSkill(
+      tempRepo,
+      'name: demo-skill\ndescription: "Demo `references/guide.md`"',
+      "~~~md\n[참고](references/guide.md) `assets/sample.txt`\n~~~",
+    );
+    await writeRepoFile(tempRepo, DEMO_REFERENCE, "[예시](../assets/sample.txt)");
+    await writeRepoFile(tempRepo, "skills/demo-skill/assets/sample.txt", "sample");
+
+    expect(validateSkillsDirectory(tempRepo).errors.toSorted()).toEqual([
+      "skills/demo-skill/assets/sample.txt: SKILL.md 본문에서 참조하지 않은 파일입니다.",
+      `${DEMO_REFERENCE}: SKILL.md 본문에서 참조하지 않은 파일입니다.`,
     ]);
   });
 });

@@ -33,7 +33,19 @@
 | `scripts/*` | 저장소 내부 검증·도구 및 인접 유닛 테스트 (`*.test.ts`)       |
 | `e2e/*`     | 배포 CLI·`skills` CLI 탐색 종단 간 테스트 (`*.e2e.ts`)        |
 
-공개 스킬 11개의 정본은 `skills/<kebab-case>/SKILL.md`에 두고, 상세 예제는 `references/`, 실행 보조 스크립트는 `scripts/`에 둡니다. 이 저장소는 공개 배포 전용이므로 `metadata.internal: true`를 사용하지 않습니다.
+공개 스킬의 정본은 `skills/<kebab-case>/SKILL.md`입니다. 공개 배포 전용이므로 `metadata.internal: true`를 사용하지 않습니다.
+
+| `metadata.tier` | 적용 기준                                                                                                     |
+| --------------- | ------------------------------------------------------------------------------------------------------------- |
+| `core`          | 언어와 무관한 공통 작업                                                                                       |
+| `stack`         | 특정 언어·기술에 종속된 작업. 마지막으로 검증한 연월을 `metadata.verified`에 `"YYYY-MM"` 형식의 문자열로 기록 |
+| `optional`      | 프로젝트나 독자에 따라 선택하는 작업                                                                          |
+| `meta`          | 스킬 자체의 작성·감사·정제                                                                                    |
+
+- 모든 스킬에 `metadata.tier`를 지정하고 분류가 바뀌면 [README의 설치 안내](README.md#설치)와 분류 표를 함께 갱신합니다.
+- 분기별 상세 설명·예제는 `references/` 바로 아래에 둡니다. 100줄을 초과하는 참고 문서에는 상단에 `## 목차`를 둡니다.
+- 그대로 복사해 사용할 완성 템플릿과 원본 자산은 `assets/`, 결정적 검증·변환 스크립트는 `scripts/`에 둡니다.
+- `references/`와 `assets/`의 모든 파일을 해당 `SKILL.md`에서 상대 링크나 백틱 경로로 직접 참조합니다. 형제 스킬로 상대 링크를 걸지 않습니다.
 
 에이전트 지침의 실행 비교 평가는 [imhonglu/agent-harness](https://github.com/imhonglu/agent-harness)에서 담당합니다.
 

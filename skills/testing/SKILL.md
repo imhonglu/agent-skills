@@ -1,6 +1,6 @@
 ---
 name: testing
-description: 코드와 API, UI의 검증 계약을 정하고 유닛·통합·E2E·브라우저·속성·타입 테스트를 설계·작성·수정합니다. Vitest·Playwright 등 픽스처와 자원 격리, 모킹·선언적 설정 테스트 경계, 회귀 테스트, 테스트 신뢰성 점검에 사용합니다. 버그 원인 추적(debugging)이나 diff 코드 리뷰(code-review)만 요청하면 대상이 아닙니다.
+description: 코드와 API, UI의 검증 계약을 정하고 유닛·통합·E2E·브라우저·속성·타입 테스트를 설계·작성·수정합니다. Vitest·Playwright 등 픽스처와 자원 격리, 모킹·선언적 설정 테스트 경계, 회귀 테스트, 테스트 신뢰성 점검에 사용합니다. 버그 원인 추적(debugging), diff 코드 리뷰(code-review), React 컴포넌트 상태·접근성 구현(react)만 요청하면 대상이 아닙니다.
 metadata:
   tier: core
 ---

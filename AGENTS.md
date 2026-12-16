@@ -53,7 +53,7 @@
 
 | 구분                  | 규칙                                  | 예                                                                                        |
 | --------------------- | ------------------------------------- | ----------------------------------------------------------------------------------------- |
-| 언어·기술 자체        | 소문자 고유 명사 1단어                | `typescript`                                                                              |
+| 언어·기술 자체        | 소문자 고유 명사 1단어                | `typescript`, `hono`, `zod`, `react`, `tailwindcss`                                       |
 | 보편 엔지니어링 활동  | 간결한 활동·영역명(1~2단어)           | `code-architecture`, `testing`, `code-review`, `debugging`, `git-commit`                  |
 | 특정 산출물 작성·편집 | `<대상>-authoring` / `<대상>-editing` | `docs-authoring`, `pr-authoring`, `agents-authoring`, `skill-authoring`, `korean-editing` |
 

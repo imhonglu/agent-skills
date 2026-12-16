@@ -18,11 +18,15 @@ const EXPECTED_SKILLS = [
   "debugging",
   "docs-authoring",
   "git-commit",
+  "hono",
   "korean-editing",
   "pr-authoring",
+  "react",
   "skill-authoring",
+  "tailwindcss",
   "testing",
   "typescript",
+  "zod",
 ] as const;
 
 async function writeRepoFile(

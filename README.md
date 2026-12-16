@@ -9,7 +9,7 @@
 | tier       | 선택 기준                                     | 스킬                                                                                                                           |
 | ---------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | `core`     | 언어와 관계없이 쓰는 설계·검증·문서·협업 절차 | `code-architecture`, `testing`, `code-review`, `debugging`, `docs-authoring`, `agents-authoring`, `git-commit`, `pr-authoring` |
-| `stack`    | 프로젝트의 언어·기술에 맞춰 추가              | `typescript`                                                                                                                   |
+| `stack`    | 프로젝트의 언어·기술에 맞춰 추가              | `typescript`, `hono`, `zod`, `react`, `tailwindcss`                                                                            |
 | `optional` | 필요한 편집 작업에 맞춰 추가                  | `korean-editing`                                                                                                               |
 | `meta`     | 스킬 자체를 설계·감사·정제할 때 추가          | `skill-authoring`                                                                                                              |
 
@@ -17,11 +17,11 @@
 
 ## 설치
 
-대상 프로젝트 루트에서 프로필에 맞는 명령을 실행합니다. 아래 예시는 `.agents/skills/`에 정본을 두고 `.claude/skills/`에 심볼릭 링크를 만들며 `skills-lock.json`을 갱신합니다.
+대상 프로젝트 루트에서 프로필에 맞는 명령을 실행합니다. 아래 예시는 `.agents/skills/`에 정본을 두고 `.claude/skills/`에 심볼릭 링크를 만들며 `skills-lock.json`을 갱신합니다. 사용하지 않는 `stack` 스킬은 생략해 상시 메타데이터(L1) 부담을 줄입니다.
 
 ### 코어 설치
 
-공통 작업에 쓰는 `core` 스킬을 설치합니다.
+공통 작업에 쓰는 `core` 스킬 8종을 설치합니다.
 
 ```sh
 npx skills add imhonglu/agent-skills -a universal -a claude-code \
@@ -31,13 +31,14 @@ npx skills add imhonglu/agent-skills -a universal -a claude-code \
 
 ### 스택·선택 스킬 추가
 
-`--skill` 뒤에 필요한 이름만 적습니다. TypeScript 프로젝트에서 한국어 표현도 다듬는다면 두 스킬을 함께 추가합니다.
+`--skill` 뒤에 프로젝트 스택과 필요한 선택 스킬만 적습니다.
 
 ```sh
-npx skills add imhonglu/agent-skills -a universal -a claude-code --skill typescript korean-editing
+npx skills add imhonglu/agent-skills -a universal -a claude-code \
+  --skill typescript hono zod react tailwindcss
 ```
 
-스킬을 직접 작성하거나 감사할 때는 같은 방식으로 `--skill skill-authoring`을 지정합니다.
+한국어 문구·용어 교정이나 스킬 작성·감사가 필요할 때는 같은 방식으로 `--skill korean-editing` 또는 `--skill skill-authoring`을 추가합니다.
 
 ### 전체 설치
 

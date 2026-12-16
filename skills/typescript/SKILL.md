@@ -1,6 +1,6 @@
 ---
 name: typescript
-description: TypeScript 타입 추론을 살려 TS 코드를 설계·구현·리팩터링하고 타입 오류, 모듈 export·패키지 exports, using/await using 자원 수명, TSDoc, tsconfig·빌드 구성을 다룹니다. 도메인·파일 배치(code-architecture), README·문서 구조(docs-authoring), 테스트 설계(testing)만 요청하면 대상이 아닙니다.
+description: TypeScript 타입 추론을 살려 TS 코드를 설계·구현·리팩터링하고 타입 오류, 모듈 export·패키지 exports, using/await using 자원 수명, TSDoc, tsconfig·빌드 구성을 다룹니다. 도메인·파일 배치(code-architecture), README·문서 구조(docs-authoring), 테스트 설계(testing), Hono HTTP 앱(hono), Zod 스키마 조합(zod), React 컴포넌트·훅 구현(react)만 요청하면 대상이 아닙니다.
 metadata:
   tier: stack
   verified: "2026-12"

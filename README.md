@@ -10,7 +10,7 @@
 | ---------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | `core`     | 언어와 관계없이 쓰는 설계·검증·문서·협업 절차 | `code-architecture`, `testing`, `code-review`, `debugging`, `docs-authoring`, `agents-authoring`, `git-commit`, `pr-authoring` |
 | `stack`    | 프로젝트의 언어·기술에 맞춰 추가              | `typescript`, `hono`, `zod`, `react`, `tailwindcss`                                                                            |
-| `optional` | 필요한 편집 작업에 맞춰 추가                  | `korean-editing`                                                                                                               |
+| `optional` | 프로젝트나 독자에 맞춰 추가                   | `korean-editing`, `ci-authoring`                                                                                               |
 | `meta`     | 스킬 자체를 설계·감사·정제할 때 추가          | `skill-authoring`                                                                                                              |
 
 에이전트 지침의 실행 비교 평가는 [imhonglu/agent-harness](https://github.com/imhonglu/agent-harness)에서 담당합니다.
@@ -38,7 +38,7 @@ npx skills add imhonglu/agent-skills -a universal -a claude-code \
   --skill typescript hono zod react tailwindcss
 ```
 
-한국어 문구·용어 교정이나 스킬 작성·감사가 필요할 때는 같은 방식으로 `--skill korean-editing` 또는 `--skill skill-authoring`을 추가합니다.
+한국어 문구·용어 교정에는 `--skill korean-editing`, CI 파이프라인 작성·정비에는 `--skill ci-authoring`, 스킬 작성·감사에는 `--skill skill-authoring`을 추가합니다.
 
 ### 전체 설치
 

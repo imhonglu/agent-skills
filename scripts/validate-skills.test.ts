@@ -13,6 +13,7 @@ const DEMO_REFERENCE = "skills/demo-skill/references/guide.md";
 
 const EXPECTED_SKILLS = [
   "agents-authoring",
+  "ci-authoring",
   "code-architecture",
   "code-review",
   "debugging",

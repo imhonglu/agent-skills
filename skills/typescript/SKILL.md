@@ -22,9 +22,10 @@ metadata:
 
 ## 자원·모듈·문서
 
-- 무상태 작업은 함수로, 상태·자원 소유자는 클로저나 클래스로 표현합니다. 비동기 초기화 실패 시 직접 연 자원을 정리하고 준비된 인스턴스만 반환합니다.
+- 무상태 연산·파싱·변환은 함수로 두고 무상태 유틸리티를 클래스로 묶지 않습니다. 단일 호출 콜백(미들웨어·술어·비교기)은 클로저로, 직렬화·복제하거나 spread로 불변 갱신할 평면 데이터는 일반 객체로 둡니다. 구조 분해·분리 전달이 잦은 메서드는 클로저를 쓰거나 호출부에서 감싸 `this` 유실을 막습니다.
+- 상태·자원 수명을 소유하거나 확장(`extends`·`protected`)·`instanceof`·런타임 캡슐화가 필요한 객체는 `create*` 클로저 팩토리보다 `class`를 우선합니다. 내부 상태는 `#private` 필드로 명시합니다. 비동기 초기화는 `static async` 메서드에서 수행하고 실패 시 직접 연 자원을 정리하며 준비된 인스턴스만 반환합니다.
 - 동기 정리는 `using`, 비동기는 `await using`, 프로토콜이 없으면 `try`/`finally`를 씁니다. 두 `using` 스코프에서 Promise를 반환하거나 현재 `catch`·`finally`가 완료를 기다려야 하면 반드시 `return await`를 씁니다.
-- `catch`에서 `unknown`을 좁히고 오류를 감쌀 때 `{ cause }`를 보존합니다. 주입 자원·병렬 작업·정리 실패를 다루면 [자원 소유권과 오류 처리](references/async-lifecycle.md)를 확인합니다.
+- `catch`에서 `unknown`을 좁히고 오류를 감쌀 때 `{ cause }`를 보존합니다. 초기화 시 소유권 이전·주입 자원·병렬 작업·정리 실패를 다루면 [자원 소유권과 오류 처리](references/async-lifecycle.md)를 확인합니다.
 - named export를 기본으로 하고 도구가 요구할 때만 default를 씁니다. 타입은 `import type`·`export type`으로 구분합니다. 배럴은 공개 파일별로 `export *`·`export type *`를 씁니다. 내부용은 파일을 분리하고 선택적 `export { X }`로 경계 문제를 가리지 않습니다(충돌·별칭·기존 계약 호환만 예외). 루트 배럴에 CLI `main.ts`·내부 도우미를 노출하지 않습니다.
 - 환경별 구현은 `/node`·`/browser`·`/testing`에서만 `export *`로 공개합니다. 공개 경로는 `exports`, 명령은 `bin`에 선언하고 경로·환경·`tsconfig`·빌드 변경 시 [진입점과 배포 검증](references/entry-points.md)을 확인합니다.
 - 모든 공개 API(타입·정책 상수 포함)와 비자명한 내부 함수·타입의 원본 선언 위에 TSDoc으로 목적을 적습니다. 태그 작성 시 [TSDoc 태그와 예제](references/tsdoc.md)를 따릅니다. 구현 서술은 지우고 인라인 주석에는 비자명한 이유·제약만 남깁니다.

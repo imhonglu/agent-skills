@@ -4,7 +4,7 @@
 
 - 직접 연 자원은 획득 즉시 정리를 등록합니다. 후속 획득이나 초기화가 중간에 실패해도 이미 연 자원은 닫습니다.
 - 빌린 자원은 명시적으로 소유권을 넘겨받지 않으면 닫거나 `using`에 묶지 않습니다.
-- 반환할 자원은 팩토리의 `using`에 묶지 않습니다. 초기화 실패 시 팩토리가 닫고, 준비된 인스턴스를 반환한 뒤에는 인스턴스가 닫습니다.
+- `static async` 초기화 메서드나 팩토리에서 반환할 자원은 `using`·`await using`에 직접 묶지 않습니다. 동기는 `using`으로 선언한 `DisposableStack`에, 비동기는 `await using`으로 선언한 `AsyncDisposableStack`에 등록합니다. 초기화 실패 시 스택이 정리하고, 성공 시 반환 직전에 `stack.move()`가 반환한 새 스택을 인스턴스에 저장해 정리 책임을 넘깁니다.
 - 종료를 시작하면 새 작업을 차단하고 진행 중인 작업이 끝난 뒤 닫습니다. 중복 종료 요청에는 같은 정리 Promise를 반환합니다.
 
 ## 작업 완료와 정리 시점
@@ -32,4 +32,4 @@
 - 작업을 지연시켜 완료 전 정리가 없는지 확인합니다. 성공·거부·초기화 실패마다 직접 연 자원은 각각 1회, 빌린 자원은 0회 닫혀야 합니다.
 - 본문과 정리를 동시에 실패시켜 두 오류의 원인과 순서를 확인합니다.
 
-[명시적 자원 관리](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-5-2.html) · [Node.js 파일 핸들](https://nodejs.org/api/fs.html#class-filehandle) · [`Promise.allSettled`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled)
+[명시적 자원 관리](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-5-2.html) · [`AsyncDisposableStack.prototype.move()`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/AsyncDisposableStack/move) · [Node.js 파일 핸들](https://nodejs.org/api/fs.html#class-filehandle) · [`Promise.allSettled`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled)

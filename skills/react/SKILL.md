@@ -19,7 +19,7 @@ metadata:
 
 ## JSX 이벤트 핸들러 가독성
 
-- 이벤트 prop은 `on*`, 구현은 `handle*` 또는 동사형 이름의 함수 선언으로 작성합니다. 이름 있는 폼 제출 핸들러의 이벤트 타입은 `React.SubmitEvent<HTMLFormElement>`로 지정합니다.
+- 이벤트 prop은 `on*`, 구현은 `handle*` 또는 동사형 이름의 함수 선언으로 작성합니다. 폼 제출 핸들러 타입은 설치된 `@types/react`의 `React.ComponentProps<"form">["onSubmit"]`에서 파생합니다. `React.SubmitEvent`는 해당 버전이 지원할 때만 씁니다.
 - 조건 분기·입력 검증·비동기 `try/catch`·다중 상태 갱신·여러 줄 로직은 JSX 밖의 명명 함수로 추출합니다.
 - 호출 계약이 맞으면 `onClick={() => handleX()}`·`onClick={() => void handleX()}` 대신 `onClick={handleX}`로 직접 전달합니다.
 - 한 줄 인라인 화살표 함수는 추가 인자 결합(`() => onSelect(item.id)`), 이벤트 값 추출 또는 `preventDefault`, 선택 인자 보호(`() => refetch()`), 메서드 `this` 보존(`() => editor.save()`)에만 씁니다.

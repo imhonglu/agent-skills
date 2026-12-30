@@ -1,6 +1,6 @@
 ---
 name: docs-authoring
-description: 기술 문서를 작성·갱신·교체하고 코드와 문서의 차이를 감사합니다. 루트·패키지 README.md, ARCHITECTURE.md, 사용 가이드, API 계약·문서 주석, 설계 제안서, docs/ 구조 설계·계획 정리, 아키텍처 결정 기록(ADR·MADR) 작성·갱신·대체, 문서 드리프트 감사에 사용합니다. PR·MR 작성(pr-authoring), AGENTS.md 작성(agents-authoring), SKILL.md 작성(skill-authoring), 코드 배치(code-architecture), 코드 리뷰(code-review), TSDoc 문법(typescript), 한국어 교정(korean-editing)만 요청하면 제외합니다.
+description: 기술 문서를 작성·갱신·교체하고 코드와 문서의 차이를 감사합니다. 루트·패키지 README.md(설치·사용법·옵션·종료 코드·전환 안내), ARCHITECTURE.md, 사용 가이드, API 계약·문서 주석, 설계 제안서, docs/ 구조 설계·계획 정리, 아키텍처 결정 기록(ADR·MADR) 작성·갱신·대체, 문서 드리프트 감사에 사용합니다. PR·MR 작성(pr-authoring), AGENTS.md 작성(agents-authoring), SKILL.md 작성(skill-authoring), 코드 배치(code-architecture), 코드 리뷰(code-review), TypeScript TSDoc 작성·문법(typescript), 한국어 교정(korean-editing)만 요청하면 제외합니다.
 metadata:
   tier: core
 ---
@@ -9,11 +9,11 @@ metadata:
 
 ## 작업별 참고 문서
 
-작업에 맞는 문서를 먼저 읽습니다. 조건이 겹치면 해당 문서를 모두 읽습니다.
+아래 조건에 맞는 문서만 작업 전에 **반드시** 읽습니다. 조건이 겹치면 해당 문서를 모두 읽습니다.
 
-- **루트·패키지 README 작성·갱신·제안** — [README 구성 기준](references/readme.md)
+- **루트·패키지 README 작성·갱신·교체·제안** — [README 구성 기준](references/readme.md)
 - **가이드·제안서·사이트 색인 작성, 표준 검토** — [목적별 문서 구조](references/document-structure.md)
-- **`ARCHITECTURE.md` 작성, `docs/` 배치·계획 정리·커밋 판단** — [저장소 문서 수명주기](references/repo-docs-lifecycle.md)
+- **`ARCHITECTURE.md` 작성·갱신, `docs/` 배치·계획 정리·커밋 판단** — [저장소 문서 수명주기](references/repo-docs-lifecycle.md)
 - **ADR 작성·갱신·대체** — [아키텍처 결정 기록](references/adr.md)
 - **문서 드리프트 감사, 깨진 링크·계획 방치 점검** — [문서 동기화 감사](references/doc-audit.md)
 

@@ -1,6 +1,6 @@
 ---
 name: testing
-description: 코드와 API, UI의 검증 계약을 정하고 유닛·통합·E2E·브라우저·속성·타입 테스트를 설계·작성·수정합니다. Vitest·Playwright 등 픽스처와 자원 격리, 모킹·선언적 설정 테스트 경계, 회귀 테스트, 테스트 신뢰성 점검에 사용합니다. 버그 원인 추적(debugging), diff 코드 리뷰(code-review), React 컴포넌트 상태·접근성 구현(react)만 요청하면 대상이 아닙니다.
+description: 코드와 API, UI의 검증 계약을 정하고 유닛·통합·E2E·브라우저·속성·타입 테스트 코드를 설계·제안·작성·수정합니다. 픽스처·자원 격리·모킹(Vitest test.extend 등), 로케이터·대기·재시도(Playwright 등), 선언적 설정 테스트 경계, 회귀 테스트, 테스트 신뢰성 점검에 사용합니다. 버그 원인 추적(debugging), diff 코드 리뷰(code-review), React 컴포넌트 상태·접근성 구현(react)만 요청하면 대상이 아닙니다.
 metadata:
   tier: core
 ---
@@ -11,7 +11,7 @@ metadata:
 
 ## 작업별 참고 문서
 
-조건이 겹치면 해당 문서를 모두 읽습니다.
+아래 조건에 맞는 문서만 작업 전에 **반드시** 읽습니다. 조건이 겹치면 해당 문서를 모두 읽습니다.
 
 - Vitest 픽스처·모킹·병렬 실행 — [Vitest 픽스처와 자원 격리](references/vitest-and-isolation.md)
 - Vitest Browser Mode·Playwright UI 검증 — [브라우저 테스트](references/browser-tests.md)

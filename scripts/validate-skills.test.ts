@@ -727,6 +727,12 @@ describe("validateSkillsDirectory", () => {
     'import mod from "node:module"; mod["createRequire"](import.meta.url)("external");',
     'const { createRequire: load } = await import("node:module"); load(import.meta.url)("external");',
     'const { ["createRequire"]: load } = await import("node:module"); load(import.meta.url)("external");',
+    'import mod from "node:module"; mod[("createRequire")](import.meta.url)("external");',
+    'import mod from "node:module"; mod["createRequire" as const](import.meta.url)("external");',
+    'import mod from "node:module"; mod["createRequire" satisfies string](import.meta.url)("external");',
+    'import mod from "node:module"; mod["createRequire"!] (import.meta.url)("external");',
+    'import mod from "node:module"; mod[<string>"createRequire"](import.meta.url)("external");',
+    '((createRequire) as typeof createRequire)(import.meta.url)("external");',
   ])("createRequire를 통한 모듈 로드를 거부한다 (%s)", async (source, { tempRepo }) => {
     await writeDemoSkill(tempRepo, DEMO_FRONTMATTER, "`scripts/check.ts`");
     await writeRepoFile(tempRepo, DEMO_SCRIPT, source);
@@ -748,6 +754,9 @@ describe("validateSkillsDirectory", () => {
         'export * from "node:path";',
         'await import("node:os");',
         'require("node:fs");',
+        '(require as NodeJS.Require)("node:fs");',
+        'require!("node:fs");',
+        '(require<string>)("node:fs");',
         'const r = /import "external"|createRequire/;',
         "const ratio = a / b / c;",
         'const label = "createRequire";',

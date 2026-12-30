@@ -6,8 +6,8 @@
 # 참고: https://mise.jdx.dev/dev-tools/mise-lock.html
 
 [tools]
-node = "26.13.1"
-pnpm = "12.23.0"
+node = "26.15.1"
+pnpm = "12.31.0"
 
 # 의존성을 잠금 파일대로 설치합니다.
 #

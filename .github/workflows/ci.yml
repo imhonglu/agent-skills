@@ -13,6 +13,12 @@ on:
 permissions:
   contents: read
 
+# 같은 PR에서는 최신 변경만 검사하고 main에서 진행 중인 검사는 끝까지 실행합니다.
+# 참고: https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#concurrency
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -24,8 +30,10 @@ jobs:
 
     # 개발 도구·의존성을 설치한 뒤 검사합니다.
     steps:
-      - uses: actions/checkout@v7
-      - uses: jdx/mise-action@v4
+      # 태그가 이동해도 동일한 코드를 실행하도록 외부 액션을 전체 커밋 SHA로 고정합니다.
+      # 참고: https://docs.github.com/en/actions/reference/security/secure-use
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
 
         # CI 플랫폼의 잠금 정보에 설치 URL이 없으면 설치를 실패시킵니다.
         # 참고: https://mise.jdx.dev/dev-tools/mise-lock.html#strict-lockfile-mode

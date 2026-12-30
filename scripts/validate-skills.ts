@@ -3,9 +3,8 @@ import { isBuiltin } from "node:module";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import process from "node:process";
 
-import * as ts from "typescript/unstable/ast";
-import { createVirtualFileSystem } from "typescript/unstable/fs";
-import { API } from "typescript/unstable/sync";
+import * as ts from "typescript/ast";
+import { API } from "typescript/sync";
 import { parse } from "yaml";
 
 const LEGACY_SKILL_NAMES = [
@@ -214,36 +213,51 @@ function validateLinks(
 
 /**
  * 정규식 리터럴과 나눗셈을 구분하고 타입 전용 import까지 검사하도록 원문을 파싱합니다.
- * 가상 프로젝트에서는 저장소 설정이나 외부 모듈을 불러올 필요가 없습니다.
+ * 독립 소스 파일로 파싱하므로 저장소 설정이나 외부 모듈을 불러올 필요가 없습니다.
  * @see https://github.com/microsoft/typescript-go
  */
 function parseScript(source: string) {
-  const file = "/script.ts";
-  const config = "/tsconfig.json";
-  const fs = createVirtualFileSystem({
-    [file]: source,
-    [config]: JSON.stringify({
-      files: [file],
-      compilerOptions: { noLib: true, noResolve: true, types: [] },
-    }),
-  });
-  const api = new API({ fs });
-  try {
-    using snapshot = api.updateSnapshot({ openProjects: [config] });
-    const script = snapshot.getProject(config)?.program.getSourceFile(file);
-    if (!script) {
-      throw new Error("배포 스크립트의 TypeScript 구문 트리를 가져올 수 없습니다.");
-    }
-    return script;
-  } finally {
-    api.close();
+  using api = new API();
+  using script = api.createSourceFile("/script.ts", source);
+  return script.sourceFile;
+}
+
+// TypeScript 7.1의 공개 typescript/ast 표면에서 isOuterExpression·skipOuterExpressions가 @internal로 제외되어
+// 공개 노드 가드로 동등한 래퍼 해제 함수를 유지합니다.
+// https://github.com/microsoft/typescript-go
+type OuterExpression =
+  | ts.ParenthesizedExpression
+  | ts.TypeAssertion
+  | ts.AsExpression
+  | ts.SatisfiesExpression
+  | ts.ExpressionWithTypeArguments
+  | ts.NonNullExpression
+  | ts.PartiallyEmittedExpression;
+
+function isOuterExpression(node: ts.Node): node is OuterExpression {
+  return (
+    ts.isParenthesizedExpression(node) ||
+    ts.isTypeAssertion(node) ||
+    ts.isAsExpression(node) ||
+    ts.isSatisfiesExpression(node) ||
+    ts.isExpressionWithTypeArguments(node) ||
+    ts.isNonNullExpression(node) ||
+    ts.isPartiallyEmittedExpression(node)
+  );
+}
+
+function skipOuterExpressions(node: ts.Expression): ts.Expression {
+  let current = node;
+  while (isOuterExpression(current)) {
+    current = current.expression;
   }
+  return current;
 }
 
 /** 별칭으로 가져오거나 구조 분해한 모듈 로더도 원래 이름으로 판정합니다. */
 function loaderName(node: ts.Node): string | undefined {
   if (ts.isCallExpression(node)) {
-    node = ts.skipOuterExpressions(node.expression);
+    node = skipOuterExpressions(node.expression);
     if (ts.isIdentifier(node)) {
       return node.text;
     }
@@ -266,7 +280,7 @@ function loaderName(node: ts.Node): string | undefined {
     return undefined;
   }
 
-  const literal = ts.skipOuterExpressions(key);
+  const literal = skipOuterExpressions(key);
   return ts.isStringLiteralLikeNode(literal) ? literal.text : undefined;
 }
 
@@ -311,7 +325,7 @@ function invalidScriptImports(source: string) {
       )
     ) {
       let target: ts.Node = node;
-      while (ts.isOuterExpression(target.parent)) {
+      while (isOuterExpression(target.parent)) {
         target = target.parent;
       }
       if (!ts.isCallExpression(target.parent) || target.parent.expression !== target) {

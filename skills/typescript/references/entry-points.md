@@ -42,8 +42,6 @@
 
 ## 진단과 배포 검증
 
-<!-- cspell:words tsrs -->
-
 1. [Oxlint](https://oxc.rs/docs/guide/usage/linter/cli.html)로 통합 시 설치 버전의 `tsgolint`/`tsrs` 지원을 확인하고 전체 검사에서만 `oxlint --type-check`를 한 번 실행합니다. 별도 `tsc --noEmit`·자동 수정·훅에 중복하지 않습니다.
 2. 누락이 의심되면 `--showConfig`의 상속 결과와 `--listFilesOnly`의 참조 파일을 `oxlint --debug files`의 탐색 범위와 대조합니다.
 3. 배포용 압축 파일을 [publint](https://publint.dev/)와 [`@arethetypeswrong/cli`](https://github.com/arethetypeswrong/arethetypeswrong.github.io/tree/main/packages/cli)로 검사해 공개 경로별 실행 파일과 선언이 지원하는 모듈 형식으로 해석되는지 확인합니다.

@@ -1,7 +1,11 @@
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, isAbsolute, join, posix, relative, resolve, sep } from "node:path";
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
+import { isBuiltin } from "node:module";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import process from "node:process";
 
+import * as ts from "typescript/unstable/ast";
+import { createVirtualFileSystem } from "typescript/unstable/fs";
+import { API } from "typescript/unstable/sync";
 import { parse } from "yaml";
 
 const LEGACY_SKILL_NAMES = [
@@ -13,17 +17,20 @@ const LEGACY_SKILL_NAMES = [
 ] as const;
 
 const TEST_FILE_PATTERN = /\.(?:test|spec|e2e)\.[^.]+$/u;
+// cspell-lib의 InDocSettings는 원문에서 두 지시어의 대소문자를 서로 다르게 판정합니다.
+// https://github.com/streetsidesoftware/cspell/blob/main/packages/cspell-lib/src/lib/Settings/InDocSettings.ts
+const CSPELL_DIRECTIVE = /\b(?:spell-?checker|c?spell)::?/i;
+const LOCAL_WORDS_DIRECTIVE = /\bLocalWords:?/u;
 const FRONTMATTER_PATTERN = /^---\n((?:[^\n]*\n)*?)---(?:\n|$)/u;
-const LINK_PATTERN = /\[[^\]]*\]\(([^)#\s]+)(?:#[^)]*)?\)/gu;
-const INLINE_PATH_PATTERN = /`((?:\.\/)?(?:references|assets)\/[^`#\n]+)(?:#[^`\n]*)?`/gu;
+const LINK_PATTERN = /\[[^\]]*\]\(([^)#\s]*)(?:#([^)\s]*))?\)/gu;
+const INLINE_PATH_PATTERN = /`((?:\.\/)?(?:references|assets|scripts)\/[^`#\n]+)(?:#([^`\n]*))?`/gu;
 const VERIFIED_MONTH_PATTERN = /^\d{4}-(?:0[1-9]|1[0-2])$/u;
 const ALLOWED_TIERS = new Set(["core", "stack", "optional", "meta"]);
 const MAX_SKILL_NAME_LENGTH = 64;
 const MAX_DESCRIPTION_LENGTH = 1024;
 const MAX_SKILL_LINES = 500;
 const MAX_REFERENCE_LINES_WITHOUT_TOC = 100;
-// JavaScript의 \b는 한글과 줄 끝 사이를 단어 경계로 인식하지 않습니다.
-const TOC_PATTERN = /^##[ \t]+(?:목차|Table of Contents)(?![\p{L}\p{N}_])/mu;
+const MAX_TOC_LINE = 35;
 
 export interface SkillValidationResult {
   readonly skillNames: readonly string[];
@@ -92,31 +99,238 @@ function stripFencedCodeBlocks(markdown: string): string {
       openFence = fence;
     } else {
       lines.push(line);
+      continue;
     }
+
+    // 목차 위치는 원본 줄 번호로 판정합니다.
+    lines.push("");
   }
 
   return lines.join("\n");
 }
 
-function collectReferencedFiles(body: string): Set<string> {
-  const files = new Set<string>();
+/** GitHub 제목 앵커는 문서 안에서 이미 사용한 이름을 건너뜁니다. */
+function addHeadingAnchor(anchors: Set<string>, title: string) {
+  const slug = title
+    .replaceAll(/\[([^\]]*)\]\([^)]*\)/gu, "$1")
+    .replaceAll(/<[^>]*>/gu, "")
+    .toLowerCase()
+    .replaceAll(/[^\p{L}\p{M}\p{N}_ -]/gu, "")
+    .replaceAll(" ", "-");
+  let anchor = slug;
+  let index = 0;
+  while (anchors.has(anchor)) {
+    index += 1;
+    anchor = `${slug}-${String(index)}`;
+  }
+  anchors.add(anchor);
+}
 
-  for (const pattern of [LINK_PATTERN, INLINE_PATH_PATTERN]) {
-    for (const [, path] of body.matchAll(pattern)) {
-      if (path !== undefined && !/^[a-z]+:/iu.test(path)) {
-        files.add(posix.normalize(path));
-      }
+/** 예제와 주석을 제외한 본문에서 제목, 목차 위치, 링크를 함께 수집합니다. */
+function parseMarkdown(markdown: string) {
+  const prose = stripFencedCodeBlocks(markdown);
+  const body = prose.replaceAll(/<!--[\s\S]*?-->/gu, (comment) =>
+    comment.replaceAll(/[^\n]/gu, ""),
+  );
+  const anchors = new Set<string>();
+  let h1Count = 0;
+  let hasTopToc = false;
+
+  const lines = body.trimEnd().split("\n");
+  for (const [index, line] of lines.entries()) {
+    const [, level, text] = /^ {0,3}(#{1,6})([ \t]+.*)$/u.exec(line) ?? [];
+    const title = text?.replace(/[ \t]+#+[ \t]*$/u, "").trim();
+    if (!title) {
+      continue;
+    }
+
+    addHeadingAnchor(anchors, title);
+    if (level === "#") {
+      h1Count += 1;
+    } else if (
+      level === "##" &&
+      index < MAX_TOC_LINE &&
+      (title === "목차" || title === "Table of Contents")
+    ) {
+      hasTopToc = true;
     }
   }
 
-  return files;
+  const links = [];
+  for (const pattern of [LINK_PATTERN, INLINE_PATH_PATTERN]) {
+    const inline = pattern === INLINE_PATH_PATTERN;
+    for (const [, path = "", fragment] of body.matchAll(pattern)) {
+      if (/^(?:https?:|mailto:)/iu.test(path) || (inline && /\/\.{0,2}$/u.test(path))) {
+        continue;
+      }
+      links.push({ path, fragment, inline });
+    }
+  }
+
+  return { body, anchors, h1Count, hasTopToc, links };
+}
+
+function isOutside(dir: string, target: string): boolean {
+  const path = relative(dir, target);
+  return path === ".." || path.startsWith(`..${sep}`) || isAbsolute(path);
+}
+
+function hasAnchor(anchors: ReadonlySet<string>, fragment: string): boolean {
+  try {
+    return anchors.has(decodeURIComponent(fragment));
+  } catch {
+    return false;
+  }
+}
+
+/** 백틱 자원은 스킬 루트, Markdown 링크는 해당 문서의 위치를 기준으로 해석합니다. */
+function validateLinks(
+  skillDir: string,
+  documents: ReadonlyMap<string, ReturnType<typeof parseMarkdown>>,
+  repoRoot: string,
+) {
+  const errors: string[] = [];
+  const root = realpathSync(skillDir);
+  for (const [file, { links }] of documents) {
+    const relPath = relative(repoRoot, file).replaceAll("\\", "/");
+    for (const { path, fragment, inline } of links) {
+      const target = path ? resolve(inline ? skillDir : dirname(file), path) : file;
+      const kind = inline ? "자원 경로" : "상대 링크";
+      const exists = existsSync(target);
+      if (isOutside(skillDir, target) || (exists && isOutside(root, realpathSync(target)))) {
+        errors.push(`${relPath}: 스킬 디렉터리 밖을 참조하는 ${kind} (${path})`);
+      } else if (!exists || (inline && !statSync(target).isFile())) {
+        errors.push(`${relPath}: ${inline ? "존재하지 않는" : "깨진"} ${kind} (${path})`);
+      } else if (fragment && target.endsWith(".md")) {
+        const document = documents.get(target);
+        if (!document || !hasAnchor(document.anchors, fragment)) {
+          errors.push(`${relPath}: 깨진 제목 앵커 (${path}#${fragment})`);
+        }
+      }
+    }
+  }
+  return errors;
+}
+
+/**
+ * 정규식 리터럴과 나눗셈을 구분하고 타입 전용 import까지 검사하도록 원문을 파싱합니다.
+ * 가상 프로젝트에서는 저장소 설정이나 외부 모듈을 불러올 필요가 없습니다.
+ * @see https://github.com/microsoft/typescript-go
+ */
+function parseScript(source: string) {
+  const file = "/script.ts";
+  const config = "/tsconfig.json";
+  const fs = createVirtualFileSystem({
+    [file]: source,
+    [config]: JSON.stringify({
+      files: [file],
+      compilerOptions: { noLib: true, noResolve: true, types: [] },
+    }),
+  });
+  const api = new API({ fs });
+  try {
+    using snapshot = api.updateSnapshot({ openProjects: [config] });
+    const script = snapshot.getProject(config)?.program.getSourceFile(file);
+    if (!script) {
+      throw new Error("배포 스크립트의 TypeScript 구문 트리를 가져올 수 없습니다.");
+    }
+    return script;
+  } finally {
+    api.close();
+  }
+}
+
+/** 별칭으로 가져오거나 구조 분해한 모듈 로더도 원래 이름으로 판정합니다. */
+function loaderName(node: ts.Node): string | undefined {
+  if (ts.isCallExpression(node)) {
+    node = ts.skipOuterExpressions(node.expression);
+    if (ts.isIdentifier(node)) {
+      return node.text;
+    }
+  }
+
+  let key: ts.Expression;
+  if (ts.isImportSpecifier(node) || ts.isBindingElement(node) || ts.isPropertyAssignment(node)) {
+    const name = ts.isPropertyAssignment(node) ? node.name : (node.propertyName ?? node.name);
+    if (!name || !ts.isComputedPropertyName(name)) {
+      return name && (ts.isIdentifier(name) || ts.isStringLiteralLikeNode(name))
+        ? name.text
+        : undefined;
+    }
+    key = name.expression;
+  } else if (ts.isPropertyAccessExpression(node)) {
+    return node.name.text;
+  } else if (ts.isElementAccessExpression(node)) {
+    key = node.argumentExpression;
+  } else {
+    return undefined;
+  }
+
+  const literal = ts.skipOuterExpressions(key);
+  return ts.isStringLiteralLikeNode(literal) ? literal.text : undefined;
+}
+
+/** 명시적인 node: 내장 모듈만 허용하고 반환된 로더의 호출을 추적할 수 없는 createRequire는 거부합니다. */
+function invalidScriptImports(source: string) {
+  const invalid = new Set<string>();
+
+  function checkSpecifier(node: ts.Node | undefined) {
+    if (
+      !node ||
+      !ts.isStringLiteralLikeNode(node) ||
+      !node.text.startsWith("node:") ||
+      !isBuiltin(node.text)
+    ) {
+      invalid.add(node?.getText() ?? "");
+    }
+  }
+
+  function visit(node: ts.Node): void {
+    const loader = loaderName(node);
+    if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
+      if (node.moduleSpecifier) {
+        checkSpecifier(node.moduleSpecifier);
+      }
+    } else if (ts.isExternalModuleReference(node)) {
+      checkSpecifier(node.expression);
+    } else if (ts.isImportTypeNode(node)) {
+      checkSpecifier(ts.isLiteralTypeNode(node.argument) ? node.argument.literal : node.argument);
+    } else if (loader === "createRequire") {
+      invalid.add("createRequire");
+    } else if (
+      ts.isCallExpression(node) &&
+      (node.expression.kind === ts.SyntaxKind.ImportKeyword || loader === "require")
+    ) {
+      checkSpecifier(node.arguments[0]);
+    } else if (
+      ts.isIdentifier(node) &&
+      node.text === "require" &&
+      !(
+        (ts.isPropertyAccessExpression(node.parent) || ts.isPropertyAssignment(node.parent)) &&
+        node.parent.name === node
+      )
+    ) {
+      let target: ts.Node = node;
+      while (ts.isOuterExpression(target.parent)) {
+        target = target.parent;
+      }
+      if (!ts.isCallExpression(target.parent) || target.parent.expression !== target) {
+        invalid.add("require");
+      }
+    }
+
+    node.forEachChild(visit);
+  }
+
+  visit(parseScript(source));
+  return invalid;
 }
 
 export function validateSkillsDirectory(
   repoRoot: string,
   options: { requireTier?: boolean } = {},
 ): SkillValidationResult {
-  const skillsDir = join(repoRoot, "skills");
+  const skillsDir = resolve(repoRoot, "skills");
   const errors: string[] = [];
 
   if (!existsSync(skillsDir) || !statSync(skillsDir).isDirectory()) {
@@ -154,12 +368,13 @@ export function validateSkillsDirectory(
       continue;
     }
 
-    const content = readFileSync(skillFile, "utf8").replaceAll("\r\n", "\n");
+    const skillSource = readFileSync(skillFile, "utf8");
+    const content = skillSource.replaceAll("\r\n", "\n");
     const lineCount = countLines(content);
 
     if (lineCount > MAX_SKILL_LINES) {
       errors.push(
-        `skills/${skillName}/SKILL.md: 본문은 ${String(MAX_SKILL_LINES)}줄 이하여야 합니다(현재 ${String(lineCount)}줄).`,
+        `skills/${skillName}/SKILL.md: SKILL.md 전체는 ${String(MAX_SKILL_LINES)}줄 이하여야 합니다(현재 ${String(lineCount)}줄).`,
       );
     }
 
@@ -227,8 +442,14 @@ export function validateSkillsDirectory(
       }
     }
 
-    const body = stripFencedCodeBlocks(content.slice(header?.[0].length ?? 0));
-    const referencedFiles = collectReferencedFiles(body);
+    const skill = parseMarkdown(content.slice(header?.[0].length ?? 0));
+    if (skill.h1Count !== 1) {
+      errors.push(
+        `skills/${skillName}/SKILL.md: 본문에 비어 있지 않은 H1 제목이 1개 있어야 합니다.`,
+      );
+    }
+    const referencedFiles = new Set(skill.links.map(({ path }) => resolve(skillDir, path)));
+    const documents = new Map<string, typeof skill>();
 
     for (const file of walkFiles(skillDir)) {
       const relPath = relative(repoRoot, file).replaceAll("\\", "/");
@@ -246,7 +467,8 @@ export function validateSkillsDirectory(
       }
 
       const isAsset = relInsideSkill.startsWith("assets/");
-      if ((isReference || isAsset) && !referencedFiles.has(relInsideSkill)) {
+      const isScript = relInsideSkill.startsWith("scripts/") && file.endsWith(".ts");
+      if ((isReference || isAsset || isScript) && !referencedFiles.has(file)) {
         errors.push(`${relPath}: SKILL.md 본문에서 참조하지 않은 파일입니다.`);
       }
 
@@ -254,58 +476,48 @@ export function validateSkillsDirectory(
         errors.push(`${relPath}: 배포용 스킬 스크립트는 .ts 확장자를 사용하세요.`);
       }
 
+      const raw = file === skillFile ? skillSource : readFileSync(file, "utf8");
+      if (CSPELL_DIRECTIVE.test(raw) || LOCAL_WORDS_DIRECTIVE.test(raw)) {
+        errors.push(`${relPath}: 인라인 cspell: 지시어를 제거하세요.`);
+      }
+
+      if (isScript) {
+        for (const name of invalidScriptImports(raw)) {
+          errors.push(`${relPath}: node: 내장 모듈만 가져올 수 있습니다 (${name}).`);
+        }
+      }
+
       if (!relPath.endsWith(".md")) {
         continue;
       }
-
-      const raw = readFileSync(file, "utf8");
 
       if (raw.includes("\r\n")) {
         errors.push(`${relPath}: CRLF 줄바꿈 대신 LF를 사용하세요.`);
       }
 
       const markdown = raw.replaceAll("\r\n", "\n");
-      const stripped = stripFencedCodeBlocks(markdown);
+      const document = file === skillFile ? skill : parseMarkdown(markdown);
+      documents.set(file, document);
 
       if (
         isReference &&
         countLines(markdown) > MAX_REFERENCE_LINES_WITHOUT_TOC &&
-        !TOC_PATTERN.test(stripped)
+        !document.hasTopToc
       ) {
         errors.push(
-          `${relPath}: ${String(MAX_REFERENCE_LINES_WITHOUT_TOC)}줄을 초과하는 참고 문서에는 ## 목차 또는 ## Table of Contents가 필요합니다.`,
+          `${relPath}: ${String(MAX_REFERENCE_LINES_WITHOUT_TOC)}줄을 초과하는 참고 문서의 첫 ${String(MAX_TOC_LINE)}줄 이내에 ## 목차 또는 ## Table of Contents가 필요합니다.`,
         );
       }
 
       for (const legacy of LEGACY_SKILL_NAMES) {
         const legacyPattern = new RegExp(`\`${legacy}\``, "u");
 
-        if (legacyPattern.test(stripped)) {
+        if (legacyPattern.test(document.body)) {
           errors.push(`${relPath}: 개명된 이전 스킬 이름(\`${legacy}\`) 참조가 남아 있습니다.`);
         }
       }
-
-      for (const match of stripped.matchAll(LINK_PATTERN)) {
-        const href = match[1];
-
-        if (href === undefined || /^(?:https?:|mailto:|#)/iu.test(href)) {
-          continue;
-        }
-
-        const target = resolve(dirname(file), href);
-        const relativeTarget = relative(skillDir, target);
-
-        if (
-          relativeTarget === ".." ||
-          relativeTarget.startsWith(`..${sep}`) ||
-          isAbsolute(relativeTarget)
-        ) {
-          errors.push(`${relPath}: 스킬 디렉터리 밖을 참조하는 상대 링크 (${href})`);
-        } else if (!existsSync(target)) {
-          errors.push(`${relPath}: 깨진 상대 링크 (${href})`);
-        }
-      }
     }
+    errors.push(...validateLinks(skillDir, documents, repoRoot));
   }
 
   return {

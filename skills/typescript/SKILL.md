@@ -16,7 +16,7 @@ metadata:
 
 - 자원 소유·정리, 취소·병렬 작업 — [자원 수명](references/async-lifecycle.md)
 - 공개 경로·실행 환경·CLI·tsconfig·빌드 변경 — [진입점과 배포 검증](references/entry-points.md)
-- API 문서 작성·검토 — [TSDoc](references/tsdoc.md)
+- 공개 API나 비자명한 내부 선언(`@internal` 유틸 포함)의 문서 작성·검토 — [TSDoc](references/tsdoc.md)
 
 ## 타입과 외부 입력
 
@@ -45,7 +45,7 @@ metadata:
 ## 명명과 문서
 
 - 파일명은 주 export에 맞추고 불리언은 긍정형(`is*`·`has*`·`can*`)으로 짓습니다. 준비·분기·반환은 빈 줄로 나눕니다.
-- 모든 공개 API(타입·정책 상수 포함)와 비자명한 내부 함수·타입의 원본 선언 위에 TSDoc으로 목적을 적습니다. 인라인 주석에는 이유·제약만 남깁니다.
+- 모든 공개 API(타입·정책 상수 포함)와 비자명한 내부 함수·타입(`@internal` 유틸 포함)의 원본 선언 위에 TSDoc으로 목적과 경계 조건별 동작을 적고, 반환·예외가 자명하지 않으면 `@example`에 대표 정상·경계 결과를 남깁니다. 인라인 주석에는 이유·제약만 남깁니다.
 
 ## 함정·검증과 보고
 

@@ -1,6 +1,6 @@
 ---
 name: typescript
-description: TypeScript 타입 추론을 살려 TS 코드를 설계·구현·리팩터링하고 타입 오류, 모듈 export·패키지 exports, using/await using 자원 수명, TSDoc, tsconfig·빌드 구성을 다룹니다. 도메인·파일 배치(code-architecture), README·문서 구조(docs-authoring), 테스트 설계(testing), Hono HTTP 앱(hono), Zod 스키마 조합(zod), React 컴포넌트·훅 구현(react)만 요청하면 대상이 아닙니다.
+description: TypeScript 타입 추론을 살려 TS 코드를 설계·구현·리팩터링하고 타입 오류, 모듈 export·패키지 exports, using/await using 자원 수명, TSDoc 문서 주석(@defaultValue·@throws 등 태그), tsconfig·빌드 구성을 다룹니다. 도메인·파일 배치(code-architecture), README·문서 구조(docs-authoring), 테스트 설계(testing), Hono HTTP 앱(hono), Zod 스키마 조합(zod), React 컴포넌트·훅 구현(react)만 요청하면 대상이 아닙니다.
 metadata:
   tier: stack
   verified: "2026-12"
@@ -12,7 +12,7 @@ metadata:
 
 ## 작업별 참고 문서
 
-조건이 겹치면 해당 문서를 모두 읽습니다.
+아래 조건에 맞는 문서만 작업 전에 **반드시** 읽습니다. 조건이 겹치면 해당 문서를 모두 읽습니다.
 
 - 자원 소유·정리, 취소·병렬 작업 — [자원 수명](references/async-lifecycle.md)
 - 공개 경로·실행 환경·CLI·tsconfig·빌드 변경 — [진입점과 배포 검증](references/entry-points.md)

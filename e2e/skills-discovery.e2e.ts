@@ -70,7 +70,7 @@ describe("skills CLI 배포 E2E", () => {
     expect(listSkillNames(result.stdout)).toEqual(expectedSkills);
   });
 
-  test("소비자 저장소에 설치하면 참고 문서는 복사되고 테스트 파일은 제외된다", async ({
+  test("설치한 모든 references·assets의 경로와 내용이 보존되고 테스트 파일은 제외된다", async ({
     consumerDir,
   }) => {
     const installResult = installSkills(REPO_ROOT, consumerDir);
@@ -85,7 +85,18 @@ describe("skills CLI 배포 E2E", () => {
     expect(installedFiles.some((file) => /\.(?:test|spec|e2e)\./u.test(file))).toBe(false);
     expect(installedFiles.some((file) => file.endsWith(".mts"))).toBe(false);
 
-    expect(installedFiles).toContain("skill-authoring/references/review-rubric.md");
+    const isResource = (path: string) => /^[^/]+\/(?:references|assets)\//u.test(path);
+    const resources = walkFiles(SKILLS_DIR)
+      .map((file) => relative(SKILLS_DIR, file).replaceAll("\\", "/"))
+      .filter(isResource)
+      .sort();
+    expect(installedFiles.filter(isResource).sort()).toEqual(resources);
+
+    for (const path of resources) {
+      const source = await readFile(join(SKILLS_DIR, path));
+      const installed = await readFile(join(installedRoot, path));
+      expect({ [path]: installed }).toEqual({ [path]: source });
+    }
   });
 
   test("소비자 저장소에 assets 템플릿의 경로와 내용이 보존된다", async ({ consumerDir }) => {
@@ -96,7 +107,7 @@ describe("skills CLI 배포 E2E", () => {
     await Promise.all([
       writeFile(
         join(skillDir, "SKILL.md"),
-        "---\nname: demo-skill\ndescription: Demo\n---\n[템플릿](assets/default-pr-template.md)\n",
+        "---\nname: demo-skill\ndescription: Demo\n---\n# Demo\n[템플릿](assets/default-pr-template.md)\n",
       ),
       writeFile(join(skillDir, "assets", "default-pr-template.md"), template),
     ]);
